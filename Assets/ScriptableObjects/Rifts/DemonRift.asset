@@ -1,0 +1,25 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: de4e4ae58fdd63a4cb584b9a3630d4f2, type: 3}
+  m_Name: DemonRift
+  m_EditorClassIdentifier: 
+  riftName: DemonRift
+  riftType: 2
+  surfaceType: 2
+  riftPrefab: {fileID: 2221380792008938235, guid: 1e691b97f6b3e5f4c969c7ac5026b1de, type: 3}
+  riftSize: {x: 0.8, y: 1.2}
+  enemyPrefab: {fileID: 3973505885892121881, guid: a8d934c72d0f30d428fbe507d9f5a72d, type: 3}
+  enemySpawnInterval: 10
+  maxActiveEnemies: 1
+  closingTime: 5
+  minLevel: 4
+  scoreReward: 50

@@ -1,0 +1,33 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7a1be09f1f6ba8748929ba89c120c8ec, type: 3}
+  m_Name: Level5Definition
+  m_EditorClassIdentifier: 
+  levelNumber: 5
+  levelName: Level 5
+  riftCount: 4
+  riftSpawnDelay: 1
+  availableRifts:
+  - {fileID: 11400000, guid: b74e3ab7b56b37a4a81be0ed8d4c61cb, type: 2}
+  - {fileID: 11400000, guid: 6420fc94b842e2d4cad9eb88a73f9f3d, type: 2}
+  guaranteeAllRiftTypes: 1
+  availableWeapons:
+  - {fileID: 11400000, guid: 8b2b60c8b0afd914ead40196094522a6, type: 2}
+  - {fileID: 11400000, guid: af403e4dd7f0ce34c873a162c96f1980, type: 2}
+  - {fileID: 11400000, guid: 84c9289011b1da941a10caa2e15fbba8, type: 2}
+  - {fileID: 11400000, guid: 47a8827540bb33641a75ef62e295bc2a, type: 2}
+  startingWeapon: {fileID: 11400000, guid: 84c9289011b1da941a10caa2e15fbba8, type: 2}
+  allowWeaponSwitching: 1
+  restoreFullHealth: 1
+  healthRestore: 25
+  preparationTime: 5
+  completionScore: 100

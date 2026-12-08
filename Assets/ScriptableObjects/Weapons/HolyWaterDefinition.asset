@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: bdf156d5c9c0b054cb2279e54a9dd8ce, type: 3}
+  m_Name: HolyWaterDefinition
+  m_EditorClassIdentifier: 
+  weaponName: HolyWater
+  weaponType: 0
+  weaponPrefab: {fileID: 6692800185531517008, guid: ca783d0898198e34d8d9c93726792fb8, type: 3}
+  weaponIcon: {fileID: 0}
+  attackMode: 0
+  attackMethod: 1
+  baseDamage: 15
+  attackRange: 3
+  attackInterval: 0.8
+  projectilePrefab: {fileID: 8138513619161818226, guid: 0d01acd0a66ee1e42a8cd05358e6364f, type: 3}
+  projectileSpeed: 5
+  areaRadius: 0.5
+  attackSound: {fileID: 8300000, guid: c5047b67ccf5d6e49b9a0c26d93d4480, type: 3}
+  attackEffect: {fileID: 0}
+  hitEffect: {fileID: 0}
+  vibrationIntensity: 0.3
+  vibrationDuration: 0.1
+  minLevel: 1
