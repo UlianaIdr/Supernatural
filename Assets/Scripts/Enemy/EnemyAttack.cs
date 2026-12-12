@@ -14,6 +14,9 @@ public class EnemyAttack : MonoBehaviour
     [SerializeField] private bool isAttacking;
     [SerializeField] private int attackCount;
 
+    public float AttackElapsed => attackTimer;
+    public int CompletedHits => attackCount;
+
     private void Awake()
     {
         if (enemyHealth == null)

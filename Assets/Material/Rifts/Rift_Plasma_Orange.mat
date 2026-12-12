@@ -1,0 +1,17 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!21 &2100000
+Material:
+  serializedVersion: 8
+  m_ObjectHideFlags: 0
+  m_Name: Rift_Plasma_Orange
+  m_Shader: {fileID: 4800000, guid: df2c5152488051b0831f5ca8e8563db6, type: 3}
+  m_CustomRenderQueue: -1
+  m_SavedProperties:
+    serializedVersion: 3
+    m_TexEnvs: []
+    m_Ints: []
+    m_Floats:
+    - _Part: 2
+    m_Colors:
+    - _BaseColor: {r: 0.92941177, g: 0.5648941084799999, b: 0.22745098, a: 1}

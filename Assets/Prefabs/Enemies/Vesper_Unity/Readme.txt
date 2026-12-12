@@ -1,0 +1,3 @@
+Потусторонние • Nocturne
+Перенеси Vesper.fbx и Hide.png вместе в Assets. В настройках FBX выбери Rig → Generic → Create From This Model → Apply. Для URP создай материал Simple Lit, назначь Hide.png в Base Map и перетащи материал на Bat. Для текстуры выбери Compression → ASTC 6×6 для Android, Generate Mip Maps включи, Filter Mode → Bilinear. Перепонки видны с обеих сторон.
+В Blender нажми Alt+H в Object Mode, чтобы показать скелет. Выбери Nocturne и перейди в Pose Mode. UpperWing управляет взмахом, ForeWing сгибает крыло, Digit0–3 раскрывают перепонки. Для челюсти используй Jaw. Готовых клипов нет.
