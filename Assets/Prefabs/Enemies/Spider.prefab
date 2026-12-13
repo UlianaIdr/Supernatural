@@ -60,6 +60,7 @@ GameObject:
   - component: {fileID: 1300004817815162937}
   - component: {fileID: 751725631700143337}
   - component: {fileID: 4347580857486154867}
+  - component: {fileID: 7182190534771214193}
   m_Layer: 8
   m_Name: Spider
   m_TagString: Untagged
@@ -450,3 +451,21 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: a1944c66cae98fd48973c4fa64f53c18, type: 3}
   m_PrefabInstance: {fileID: 2355172681334427287}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7182190534771214193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6119443557111693635}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cafcbb7be85be3a87c0ce90ea72461, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movement: {fileID: 8300000, guid: 14404df95e945323a58bd0ae2533c146, type: 3}
+  movementVolume: 0.28
+  attack: {fileID: 8300000, guid: 05e35bbed20951ab865828fe667d574c, type: 3}
+  attackVolume: 0.52
+  death: {fileID: 8300000, guid: 52457a68f5eb5b8abef19d63b8bb672d, type: 3}
+  deathVolume: 0.58

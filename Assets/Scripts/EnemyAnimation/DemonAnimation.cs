@@ -1,389 +1,124 @@
 using UnityEngine;
+using System.Collections.Generic;
 
 public class DemonAnimation : MonoBehaviour
 {
-    [Header("References")]
-    [SerializeField] private EnemyHealth enemyHealth;
-    [SerializeField] private EnemyController enemyController;
-    [SerializeField] private DemonSpawnAnimation spawnAnimation;
+    public float MovementPhase => phase;
+    [SerializeField] EnemyHealth enemyHealth;
+    [SerializeField] EnemyController enemyController;
+    [SerializeField] DemonSpawnAnimation spawnAnimation;
+    [SerializeField] Transform visual;
+    public SkinnedMeshRenderer body;
+    public MeshRenderer flare;
+    EnemyAttack attack;
+    readonly Dictionary<string, Joint> joints = new();
+    MaterialPropertyBlock block;
+    static readonly int Flash = Shader.PropertyToID("_Flash");
+    float phase, stride, clock, recoil, deathTime, side = 1;
+    int hits;
+    bool dying;
 
-    [SerializeField] private Transform visual;
-    [SerializeField] private Transform leftArmPivot;
-    [SerializeField] private Transform rightArmPivot;
-    [SerializeField] private Transform leftLegPivot;
-    [SerializeField] private Transform rightLegPivot;
-
-    [Header("Walk Animation")]
-    [SerializeField] private bool enableWalkAnimation = true;
-
-    [SerializeField, Min(0f)]
-    private float walkFrequency = 1.2f;
-
-    [SerializeField, Range(0f, 90f)]
-    private float armSwingAmplitude = 20f;
-
-    [SerializeField, Range(0f, 90f)]
-    private float legSwingAmplitude = 15f;
-
-    [SerializeField, Min(0f)]
-    private float bodyBobAmplitude = 0.015f;
-
-    [Header("Idle Animation")]
-    [SerializeField] private bool enableIdleAnimation = true;
-
-    [SerializeField, Min(0f)]
-    private float idleFrequency = 0.5f;
-
-    [SerializeField, Min(0f)]
-    private float idleAmplitude = 0.005f;
-
-    [Header("Attack Animation")]
-    [SerializeField] private bool enableAttackAnimation = true;
-
-    [SerializeField, Range(0f, 120f)]
-    private float attackArmAngle = 75f;
-
-    [SerializeField, Range(0f, 45f)]
-    private float attackBodyLean = 8f;
-
-    [Header("Animation Settings")]
-    [SerializeField, Min(0.1f)]
-    private float transitionSpeed = 8f;
-
-    [SerializeField] private bool randomStartPhase = true;
-
-    private Quaternion leftArmStartRotation;
-    private Quaternion rightArmStartRotation;
-    private Quaternion leftLegStartRotation;
-    private Quaternion rightLegStartRotation;
-
-    private Quaternion visualStartRotation;
-    private Vector3 visualStartPosition;
-
-    private PlayerHealth playerHealth;
-
-    private float walkPhase;
-    private float idlePhase;
-    private float attackTimer;
-
-    private void Awake()
+    struct Joint
     {
-        if (enemyHealth == null)
-            enemyHealth = GetComponent<EnemyHealth>();
-
-        if (enemyController == null)
-            enemyController = GetComponent<EnemyController>();
-
-        if (spawnAnimation == null)
-            spawnAnimation = GetComponent<DemonSpawnAnimation>();
-
-        if (leftArmPivot != null)
-            leftArmStartRotation =
-                leftArmPivot.localRotation;
-
-        if (rightArmPivot != null)
-            rightArmStartRotation =
-                rightArmPivot.localRotation;
-
-        if (leftLegPivot != null)
-            leftLegStartRotation =
-                leftLegPivot.localRotation;
-
-        if (rightLegPivot != null)
-            rightLegStartRotation =
-                rightLegPivot.localRotation;
-
-        if (visual != null)
-        {
-            visualStartPosition =
-                visual.localPosition;
-
-            visualStartRotation =
-                visual.localRotation;
-        }
-
-        if (randomStartPhase)
-        {
-            walkPhase = Random.Range(
-                0f, Mathf.PI * 2f
-            );
-
-            idlePhase = Random.Range(
-                0f, Mathf.PI * 2f
-            );
-        }
+        public Transform bone;
+        public Quaternion rest, basis, upright;
     }
 
-    private void Start()
+    void Awake()
     {
-        playerHealth =
-            FindFirstObjectByType<PlayerHealth>();
+        block = new MaterialPropertyBlock(); attack = GetComponent<EnemyAttack>();
+        foreach (var b in body.bones)
+            joints[b.name] = new Joint { bone=b, rest=b.localRotation,
+                upright=Quaternion.Inverse(visual.rotation)*b.rotation, basis=Quaternion.Inverse(b.parent.rotation)*visual.rotation };
+        flare.enabled=false;
+        phase=(GetInstanceID() & 255)*.02454f;
     }
 
-    private void LateUpdate()
+    void OnEnable() => enemyHealth.OnEnemyDied += Die;
+    void OnDisable() => enemyHealth.OnEnemyDied -= Die;
+
+    void Die(EnemyHealth victim)
     {
-        if (enemyHealth == null ||
-            enemyController == null)
-            return;
-
-        if (enemyHealth.IsDead ||
-            (playerHealth != null && playerHealth.IsDead))
-            return;
-
-        if (spawnAnimation != null &&
-            spawnAnimation.IsSpawning)
-            return;
-
-        if (!enemyController.enabled)
-            return;
-
-        switch (enemyController.CurrentState)
-        {
-            case EnemyState.Chasing:
-
-                attackTimer = 0f;
-                UpdateWalkAnimation();
-
-                break;
-
-            case EnemyState.Attacking:
-
-                UpdateAttackAnimation();
-
-                break;
-
-            case EnemyState.Spawning:
-
-                break;
-
-            case EnemyState.Dead:
-
-                break;
-
-            default:
-
-                attackTimer = 0f;
-                UpdateIdleAnimation();
-
-                break;
-        }
+        dying=true;
+        flare.enabled=true;
+        ApplyFlash(1);
     }
 
-    private void UpdateWalkAnimation()
+    void ApplyFlash(float amount)
     {
-        if (!enableWalkAnimation)
+        block.SetFloat(Flash,amount);
+        flare.SetPropertyBlock(block);
+        body.SetPropertyBlock(block);
+    }
+
+    void LateUpdate()
+    {
+        if (dying)
         {
-            UpdateIdleAnimation();
+            deathTime+=Time.deltaTime;
+            if(deathTime>=.075f) body.enabled=false;
+            ApplyFlash(1-Mathf.SmoothStep(0,1,(deathTime-.04f)/.21f));
+            if(deathTime>=.25f) flare.enabled=false;
             return;
         }
-
-        walkPhase = Mathf.Repeat(
-            walkPhase +
-            Time.deltaTime *
-            walkFrequency *
-            Mathf.PI * 2f,
-            Mathf.PI * 2f
-        );
-
-        float wave = Mathf.Sin(walkPhase);
-
-        SetLimbRotation(
-            leftArmPivot,
-            leftArmStartRotation,
-            wave * armSwingAmplitude
-        );
-
-        SetLimbRotation(
-            rightArmPivot,
-            rightArmStartRotation,
-            -wave * armSwingAmplitude
-        );
-
-        SetLimbRotation(
-            leftLegPivot,
-            leftLegStartRotation,
-            -wave * legSwingAmplitude
-        );
-
-        SetLimbRotation(
-            rightLegPivot,
-            rightLegStartRotation,
-            wave * legSwingAmplitude
-        );
-
-        float bob =
-            Mathf.Abs(wave) * bodyBobAmplitude;
-
-        UpdateBody(bob, 0f);
-    }
-
-    private void UpdateIdleAnimation()
-    {
-        idlePhase = Mathf.Repeat(
-            idlePhase +
-            Time.deltaTime *
-            idleFrequency *
-            Mathf.PI * 2f,
-            Mathf.PI * 2f
-        );
-
-        float bob = enableIdleAnimation
-            ? Mathf.Sin(idlePhase) * idleAmplitude
-            : 0f;
-
-        ResetLimbs();
-        UpdateBody(bob, 0f);
-    }
-
-    private void UpdateAttackAnimation()
-    {
-        if (!enableAttackAnimation ||
-            enemyHealth.Definition == null)
+        if (spawnAnimation.IsSpawning || !enemyHealth.Definition) return;
+        float dt=Time.deltaTime;
+        clock+=dt;
+        stride=Mathf.MoveTowards(stride,enemyController.enabled &&
+            enemyController.CurrentState==EnemyState.Chasing ? 1:0,dt*5);
+        phase+=dt*stride*enemyHealth.Definition.moveSpeed*Mathf.PI/.31f;
+        recoil=Mathf.Max(0,recoil-dt/.42f);
+        if(hits!=attack.CompletedHits)
         {
-            UpdateIdleAnimation();
-            return;
+            hits=attack.CompletedHits;
+            recoil=1;
         }
-
-        float interval = Mathf.Max(
-            0.01f,
-            enemyHealth.Definition.attackInterval
-        );
-
-        attackTimer += Time.deltaTime;
-
-        float cycle = Mathf.Repeat(
-            attackTimer,
-            interval
-        ) / interval;
-
-        float strike = 0f;
-
-        if (cycle >= 0.7f && cycle < 0.9f)
-        {
-            strike = Mathf.InverseLerp(
-                0.7f,
-                0.9f,
-                cycle
-            );
-        }
-        else if (cycle >= 0.9f)
-        {
-            strike = Mathf.InverseLerp(
-                1f,
-                0.9f,
-                cycle
-            );
-        }
-
-        SetLimbRotation(
-            leftArmPivot,
-            leftArmStartRotation,
-            -attackArmAngle * strike
-        );
-
-        SetLimbRotation(
-            rightArmPivot,
-            rightArmStartRotation,
-            -attackArmAngle * strike
-        );
-
-        SetLimbRotation(
-            leftLegPivot,
-            leftLegStartRotation,
-            0f
-        );
-
-        SetLimbRotation(
-            rightLegPivot,
-            rightLegStartRotation,
-            0f
-        );
-
-        UpdateBody(
-            0f,
-            attackBodyLean * strike
-        );
+        float left=enemyHealth.Definition.attackInterval-attack.AttackElapsed;
+        if(!attack.enabled || enemyController.CurrentState!=EnemyState.Attacking) left=10;
+        if(recoil==0) side=(hits%2==0)?1:-1;
+        float swing=Mathf.SmoothStep(0,1,(.22f-left)/.22f);
+        float wind=Mathf.SmoothStep(0,1,(.68f-left)/.43f)*(1-swing);
+        Pose(wind,Mathf.Max(swing,Mathf.SmoothStep(0,1,recoil)));
     }
 
-    private void ResetLimbs()
+    // Rotation axes are in the rest frame of the model, independent of FBX bone roll.
+    void Turn(string name,float x,float y,float z)
     {
-        SetLimbRotation(
-            leftArmPivot,
-            leftArmStartRotation,
-            0f
-        );
-
-        SetLimbRotation(
-            rightArmPivot,
-            rightArmStartRotation,
-            0f
-        );
-
-        SetLimbRotation(
-            leftLegPivot,
-            leftLegStartRotation,
-            0f
-        );
-
-        SetLimbRotation(
-            rightLegPivot,
-            rightLegStartRotation,
-            0f
-        );
+        Joint j=joints[name];
+        j.bone.localRotation=j.basis*Quaternion.Euler(x,y,z)*Quaternion.Inverse(j.basis)*j.rest;
     }
 
-    private void SetLimbRotation(
-        Transform limb,
-        Quaternion startRotation,
-        float angle)
+    void Pose(float wind,float strike)
     {
-        if (limb == null)
-            return;
-
-        Quaternion targetRotation =
-            startRotation *
-            Quaternion.Euler(angle, 0f, 0f);
-
-        float blend = 1f - Mathf.Exp(
-            -transitionSpeed * Time.deltaTime
-        );
-
-        limb.localRotation = Quaternion.Slerp(
-            limb.localRotation,
-            targetRotation,
-            blend
-        );
+        float step=Mathf.Sin(phase)*stride, breath=Mathf.Sin(clock*2.7f);
+        visual.localPosition=new Vector3(.018f*step,.016f*stride*Mathf.Abs(Mathf.Cos(phase)),.075f*strike);
+        Turn("Hips",0,-5*step,2*step);
+        Turn("Spine",4*stride+1.6f*breath-10*wind+17*strike,10*step+side*(29*wind-34*strike),-side*6*strike);
+        Turn("Skull",-3*stride-9*strike,-5*step-side*(20*wind-18*strike),0);
+        Turn("TailBase",6*breath,16*Mathf.Sin(clock*2.3f)-10*step,0);
+        Turn("TailTip",8*Mathf.Sin(clock*3),22*Mathf.Sin(clock*2.3f-.9f),0);
+        Limb(1,step,wind,strike);
+        Limb(-1,-step,wind,strike);
     }
 
-    private void UpdateBody(
-        float verticalOffset,
-        float lean)
+    void Limb(float s,float step,float wind,float strike)
     {
-        if (visual == null)
-            return;
-
-        float blend = 1f - Mathf.Exp(
-            -transitionSpeed * Time.deltaTime
-        );
-
-        Vector3 targetPosition =
-            visualStartPosition +
-            Vector3.up * verticalOffset;
-
-        Quaternion targetRotation =
-            visualStartRotation *
-            Quaternion.Euler(lean, 0f, 0f);
-
-        visual.localPosition = Vector3.Lerp(
-            visual.localPosition,
-            targetPosition,
-            blend
-        );
-
-        visual.localRotation = Quaternion.Slerp(
-            visual.localRotation,
-            targetRotation,
-            blend
-        );
+        bool right=s>0;
+        float lift=stride*Mathf.Max(0,s*Mathf.Cos(phase));
+        float bend=24*lift;
+        Turn(right?"ThighL":"ThighR",-15*step-.58f*bend,0,0);
+        Turn(right?"ShinL":"ShinR",bend,0,0);
+        Turn(right?"FootL":"FootR",15*step-.42f*bend,0,0);
+        bool active=side==s;
+        Turn(right?"ArmL":"ArmR",17*step+(active?22*wind-101*strike:-28*wind+12*strike),
+            -s*12*strike,s*(5+(active?52*wind+7*strike:15*strike)));
+        Turn(right?"ClawL":"ClawR",-10-(active?76*wind:12*wind),-s*19*strike,0);
+        var chain=joints[right?"ChainL":"ChainR"];
+        float lag=12*step+(active?18*wind-34*strike:0);
+        chain.bone.rotation=visual.rotation*Quaternion.Euler(lag,0,s*5)*chain.upright;
+        Turn(right?"WingL":"WingR",0,s*(9+8*Mathf.Sin(clock*3)+23*wind-17*strike),s*(3*step+9*wind));
+        Turn(right?"MembraneL":"MembraneR",0,s*(10*Mathf.Sin(clock*3-.8f)+14*wind-10*strike),0);
     }
 }
+
+

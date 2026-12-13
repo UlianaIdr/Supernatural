@@ -47,6 +47,7 @@ GameObject:
   - component: {fileID: 3962261095825734813}
   - component: {fileID: 7452055858019965877}
   - component: {fileID: 7771093460517636281}
+  - component: {fileID: 7182190534771214193}
   m_Layer: 8
   m_Name: Ghost
   m_TagString: Untagged
@@ -263,3 +264,21 @@ MeshRenderer:
   m_SortingLayer: 0
   m_SortingOrder: 0
   m_AdditionalVertexStreams: {fileID: 0}
+--- !u!114 &7182190534771214193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 6233356781256986142}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cafcbb7be85be3a87c0ce90ea72461, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movement: {fileID: 8300000, guid: ba53bd948bb0596b99feef21a396ca7b, type: 3}
+  movementVolume: 0.145
+  attack: {fileID: 8300000, guid: 08fdc8633a8f59f5b5c659197ca4605e, type: 3}
+  attackVolume: 0.52
+  death: {fileID: 8300000, guid: 72fafdcd31515e36b37697b5eb016c04, type: 3}
+  deathVolume: 0.58

@@ -3,6 +3,35 @@ using UnityEngine.XR.Interaction.Toolkit.Inputs.Haptics;
 
 public class WeaponFeedback : MonoBehaviour
 {
+    public event System.Action<WeaponDefinition> Used;
+    private WeaponController controller;
+    private WeaponDefinition looping;
+    private AudioSource sustained;
+
+    private void Awake()
+    {
+        controller = GetComponent<WeaponController>();
+        if (!audioSource) audioSource = GetComponent<AudioSource>();
+        if (!audioSource) audioSource = gameObject.AddComponent<AudioSource>();
+    }
+
+    private void LateUpdate()
+    {
+        if (looping && (!controller || !controller.GameplayEnabled ||
+            controller.CurrentWeapon != looping || !controller.IsTriggerPressed ||
+            !enableSound || Time.timeScale == 0 || (health && health.IsDead)))
+            StopLoop();
+    }
+
+    private PlayerHealth health;
+    private void Start() => health = FindFirstObjectByType<PlayerHealth>();
+    private void OnDisable() => StopLoop();
+    private void StopLoop()
+    {
+        if (sustained) sustained.Stop();
+        looping = null;
+    }
+
     [Header("References")]
     [SerializeField] private AudioSource audioSource;
     [SerializeField] private HapticImpulsePlayer hapticPlayer;
@@ -23,6 +52,7 @@ public class WeaponFeedback : MonoBehaviour
         if (weapon == null)
             return;
 
+        Used?.Invoke(weapon);
         PlaySound(weapon);
         PlayVibration(weapon);
     }
@@ -36,9 +66,27 @@ public class WeaponFeedback : MonoBehaviour
             return;
         }
 
+        if (weapon.attackMode == WeaponAttackMode.Continuous)
+        {
+            if (looping == weapon && sustained && sustained.isPlaying) return;
+            if (!sustained)
+            {
+                sustained = gameObject.AddComponent<AudioSource>();
+                sustained.playOnAwake = false;
+                sustained.loop = true;
+                sustained.outputAudioMixerGroup = audioSource.outputAudioMixerGroup;
+                sustained.spatialBlend = audioSource.spatialBlend;
+            }
+            sustained.volume = audioSource.volume * volumeMultiplier * weapon.soundVolume;
+            sustained.clip = weapon.attackSound;
+            sustained.Play();
+            looping = weapon;
+            return;
+        }
+        StopLoop();
         audioSource.PlayOneShot(
             weapon.attackSound,
-            volumeMultiplier
+            volumeMultiplier * weapon.soundVolume
         );
     }
 

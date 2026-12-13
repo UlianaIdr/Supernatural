@@ -3,6 +3,7 @@ using System.Collections.Generic;
 
 public sealed class CreatureMotion : MonoBehaviour
 {
+    public float MovementPhase => phase;
     public bool bat;
     EnemyHealth hp;
     EnemyAttack attack;

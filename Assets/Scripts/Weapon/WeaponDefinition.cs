@@ -50,7 +50,9 @@ public class WeaponDefinition : ScriptableObject
     public float areaRadius = 0.5f;
 
     [Header("Effects")]
+    [Tooltip("One shot on use, or a loop while a continuous effect is held")]
     public AudioClip attackSound;
+    [Range(0f, 1f)] public float soundVolume = 1f;
     public GameObject attackEffect;
     public GameObject hitEffect;
 

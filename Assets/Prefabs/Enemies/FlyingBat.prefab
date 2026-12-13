@@ -60,6 +60,7 @@ GameObject:
   - component: {fileID: 2184698965786153647}
   - component: {fileID: 5563846529310564444}
   - component: {fileID: 9102954396654754281}
+  - component: {fileID: 7182190534771214193}
   m_Layer: 8
   m_Name: FlyingBat
   m_TagString: Untagged
@@ -342,3 +343,21 @@ Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 9724bf7b0f3911e4e972c2f90d226cc9, type: 3}
   m_PrefabInstance: {fileID: 8707768624178219296}
   m_PrefabAsset: {fileID: 0}
+--- !u!114 &7182190534771214193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2148124051881659804}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b3cafcbb7be85be3a87c0ce90ea72461, type: 3}
+  m_Name:
+  m_EditorClassIdentifier:
+  movement: {fileID: 8300000, guid: 6ba6c25aa5ae567dbe71f4c9dcdf0198, type: 3}
+  movementVolume: 0.23
+  attack: {fileID: 8300000, guid: cfb5b0bc49b35e168be8707c5ab70309, type: 3}
+  attackVolume: 0.52
+  death: {fileID: 8300000, guid: f0d37981cb745a608aa9f9b3e52def70, type: 3}
+  deathVolume: 0.58

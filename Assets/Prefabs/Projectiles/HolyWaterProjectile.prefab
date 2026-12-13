@@ -12,6 +12,7 @@ GameObject:
   - component: {fileID: 1035643296576540570}
   - component: {fileID: 6152510148200683084}
   - component: {fileID: 410012421356220567}
+  - component: {fileID: 282557362131678905}
   m_Layer: 0
   m_Name: HolyWaterProjectile
   m_TagString: Untagged
@@ -49,7 +50,7 @@ MeshRenderer:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 8138513619161818226}
-  m_Enabled: 1
+  m_Enabled: 0
   m_CastShadows: 1
   m_ReceiveShadows: 1
   m_DynamicOccludee: 1
@@ -65,7 +66,7 @@ MeshRenderer:
   m_RenderingLayerMask: 1
   m_RendererPriority: 0
   m_Materials:
-  - {fileID: 2100000, guid: e3e5b4f8aef0a304881c828b7fbbc45a, type: 2}
+  - {fileID: 2100000, guid: c6b5550432413384c96c0380bcaed7bb, type: 2}
   m_StaticBatchInfo:
     firstSubMesh: 0
     subMeshCount: 0
@@ -106,3 +107,21 @@ MonoBehaviour:
   maxDistance: 0
   travelledDistance: 0
   initialized: 0
+--- !u!114 &282557362131678905
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8138513619161818226}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b7ba7d689a99db4488ffb4d8e53d8555, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: 
+  kind: 0
+  effect: {fileID: 2100000, guid: f952cd1753152994d94223e9e20fed57, type: 2}
+  waterSheet: {fileID: 0}
+  art: {fileID: 0}
+  stopper: {fileID: 0}
+  waterDrop: 1

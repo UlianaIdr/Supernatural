@@ -23,6 +23,7 @@ public class WeaponEffects : MonoBehaviour
     [SerializeField] private bool bulletTrailActive;
     [SerializeField] private bool holyFireActive;
 
+    private RelicVisual visual;
     private float bulletTrailTimer;
     private WeaponDefinition lastWeapon;
 
@@ -74,6 +75,18 @@ public class WeaponEffects : MonoBehaviour
             weapon.weaponType == WeaponType.HolyFire &&
             triggerHeld;
 
+        if (!visual || !visual.isActiveAndEnabled || visual.kind != weapon.weaponType)
+            visual = weaponController.GetComponentInChildren<RelicVisual>();
+
+        if (visual && !visual.waterDrop)
+        {
+            crossBeamActive = showCross;
+            holyFireActive = showFire;
+            visual.Show(showFire || showCross,
+                showCross ? GetAttackEndPoint(weapon.attackRange) : Vector3.zero, weapon.attackRange);
+            UpdateBulletTrail();
+            return;
+        }
         UpdateCrossBeam(showCross, weapon);
         UpdateHolyFire(showFire, weapon);
         UpdateBulletTrail();
@@ -206,6 +219,8 @@ public class WeaponEffects : MonoBehaviour
 
     public void StopAllEffects()
     {
+        if (visual) visual.Show(false, Vector3.zero, 0);
+        visual = null;
         crossBeamActive = false;
         bulletTrailActive = false;
         holyFireActive = false;

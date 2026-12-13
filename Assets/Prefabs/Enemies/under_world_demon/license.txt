@@ -1,0 +1,11 @@
+Model Information:
+* title:	Under world Demon
+* source:	https://sketchfab.com/3d-models/under-world-demon-062efe70b0fc49a8a9f3d915d85ea48a
+* author:	patromes (https://sketchfab.com/patromes)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Under world Demon" (https://sketchfab.com/3d-models/under-world-demon-062efe70b0fc49a8a9f3d915d85ea48a) by patromes (https://sketchfab.com/patromes) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
