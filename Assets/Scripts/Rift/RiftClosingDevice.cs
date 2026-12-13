@@ -18,7 +18,10 @@ public class RiftClosingDevice : MonoBehaviour
     [Header("Ray Colors")]
     [SerializeField] private Color defaultColor = Color.cyan;
     [SerializeField] private Color targetColor = Color.green;
-    [SerializeField] private Color closingColor = Color.yellow;
+    [SerializeField] private Color closingColor = new Color(.035f, .67f, 1f);
+    [SerializeField] private Vector3 visualOffset = new Vector3(0, .044f, .120f);
+    private MaterialPropertyBlock beamProperties;
+    private static readonly int Power = Shader.PropertyToID("_Power");
 
     [Header("Debug")]
     [SerializeField] private RiftController currentTarget;
@@ -91,7 +94,8 @@ public class RiftClosingDevice : MonoBehaviour
         }
 
         lineRenderer.positionCount = 2;
-        lineRenderer.SetPosition(0, start);
+        // The visible beam starts at the model. Keep portal detection on the original ray.
+        lineRenderer.SetPosition(0, rayOrigin.TransformPoint(visualOffset));
         lineRenderer.SetPosition(1, end);
     }
 
@@ -134,21 +138,13 @@ public class RiftClosingDevice : MonoBehaviour
 
     private void UpdateRayColor()
     {
-        Color color = defaultColor;
-
-        if (closingTarget != null)
-        {
-            color = closingColor;
-        }
-        else if (currentTarget != null)
-        {
-            color = targetColor;
-        }
-
-        lineRenderer.startColor = color;
-        lineRenderer.endColor = color;
-
-        lineRenderer.material.SetColor("_BaseColor", color);
+        bool active = triggerPressed || IsClosing;
+        Color color = active ? closingColor : currentTarget ? targetColor : defaultColor;
+        lineRenderer.widthMultiplier = active ? .095f : .024f;
+        lineRenderer.startColor = lineRenderer.endColor = color;
+        beamProperties ??= new MaterialPropertyBlock();
+        beamProperties.SetFloat(Power, active ? 1f : 0f);
+        lineRenderer.SetPropertyBlock(beamProperties);
     }
 
     private void OnDisable()
@@ -162,7 +158,7 @@ public class RiftClosingDevice : MonoBehaviour
     private void OnEnable()
     {
         if (lineRenderer != null)
-            lineRenderer.enabled = true;
+            lineRenderer.enabled = gameplayEnabled;
     }
 
     public void SetGameplayEnabled(bool value)
