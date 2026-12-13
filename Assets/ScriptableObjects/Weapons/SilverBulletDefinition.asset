@@ -17,11 +17,11 @@ MonoBehaviour:
   weaponPrefab: {fileID: 2702214105851676932, guid: fb6b0cc02b1b7294987fc380269d8cc9, type: 3}
   weaponIcon: {fileID: 0}
   attackMode: 0
-  attackMethod: 0
+  attackMethod: 1
   baseDamage: 25
   attackRange: 8
   attackInterval: 1
-  projectilePrefab: {fileID: 0}
+  projectilePrefab: {fileID: 7071925787354440029, guid: a0c49ad0f2255924a9c7f3cb84c15add, type: 3}
   projectileSpeed: 15
   areaRadius: 0.5
   attackSound: {fileID: 8300000, guid: 8f858db12feb5114886cf29ed189b574, type: 3}

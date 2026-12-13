@@ -1,0 +1,11 @@
+Model Information:
+* title:	Sci-fi Gun
+* source:	https://sketchfab.com/3d-models/sci-fi-gun-5a0e1e3a3e824e9eb5d7b40f3bc1e6c6
+* author:	Jakob K. (https://sketchfab.com/JakobKlauenberg)
+
+Model License:
+* license type:	CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+* requirements:	Author must be credited. Commercial use is allowed.
+
+If you use this 3D model in your project be sure to copy paste this credit wherever you share it:
+This work is based on "Sci-fi Gun" (https://sketchfab.com/3d-models/sci-fi-gun-5a0e1e3a3e824e9eb5d7b40f3bc1e6c6) by Jakob K. (https://sketchfab.com/JakobKlauenberg) licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
