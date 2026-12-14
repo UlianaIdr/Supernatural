@@ -73,6 +73,32 @@ public class WeaponSwitcher : MonoBehaviour
         gameplayEnabled = false;
     }
 
+    // Own these actions so menu and locomotion maps cannot disable just one direction.
+    private InputAction rightA;
+    private InputAction rightB;
+
+    private void OnEnable()
+    {
+        rightA ??= new InputAction("CycleForward", InputActionType.Button,
+            "<XRController>{RightHand}/primaryButton");
+        rightB ??= new InputAction("CycleBackward", InputActionType.Button,
+            "<XRController>{RightHand}/secondaryButton");
+        rightA.Enable();
+        rightB.Enable();
+    }
+
+    private void OnDisable()
+    {
+        rightA?.Disable();
+        rightB?.Disable();
+    }
+
+    private void OnDestroy()
+    {
+        rightA?.Dispose();
+        rightB?.Dispose();
+    }
+
     private void Start()
     {
         if (autoConfigureTestLevel &&
@@ -99,23 +125,25 @@ public class WeaponSwitcher : MonoBehaviour
             return;
         }
 
-        if (WasPressed(nextWeaponAction))
-        {
+        bool forward = Pressed(rightA, nextWeaponAction);
+        bool backward = Pressed(rightB, previousWeaponAction);
+
+        if (forward == backward)
+            return;
+
+        if (forward)
             SelectNextWeapon();
-        }
-        else if (WasPressed(previousWeaponAction))
-        {
+        else
             SelectPreviousWeapon();
-        }
     }
 
-    private bool WasPressed(
-        InputActionReference actionReference)
+    private static bool Pressed(InputAction button, InputActionReference fallback)
     {
-        return actionReference != null &&
-               actionReference.action != null &&
-               actionReference.action.enabled &&
-               actionReference.action.WasPressedThisFrame();
+        if (button.controls.Count > 0)
+            return button.WasPressedThisFrame();
+
+        var action = fallback != null ? fallback.action : null;
+        return action != null && action.enabled && action.WasPressedThisFrame();
     }
 
     public void ConfigureLevel(

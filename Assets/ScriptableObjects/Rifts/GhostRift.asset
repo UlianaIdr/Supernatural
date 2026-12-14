@@ -18,7 +18,7 @@ MonoBehaviour:
   riftPrefab: {fileID: 2387188198573245199, guid: 50dce9251980eb04ea5f8c0e50a92d25, type: 3}
   riftSize: {x: 0.6, y: 0.9}
   enemyPrefab: {fileID: 6233356781256986142, guid: 04e39a832a4692f47bff5ccb57e06142, type: 3}
-  enemySpawnInterval: 8
+  enemySpawnInterval: 6
   maxActiveEnemies: 2
   closingTime: 4
   minLevel: 3
