@@ -1,5 +1,6 @@
-using UnityEngine;
+п»їusing UnityEngine;
 using UnityEngine.UI;
+using UnityEngine.Events;
 using TMPro;
 using System.Collections;
 
@@ -87,328 +88,166 @@ public class UIManager : MonoBehaviour
     [SerializeField] private Button errorMainMenuButton;
 
     [Header("Menu Position")]
-    [SerializeField, Min(0.5f)]
-    private float menuDistance = 1.5f;
+    [SerializeField, Min(0.5f)] private float menuDistance = 1.5f;
 
-    [SerializeField]
-    private float verticalOffset = -0.05f;
+    [SerializeField] private float verticalOffset = -0.05f;
 
     [Header("Save Status Colors")]
-    [SerializeField]
-    private Color saveAvailableColor =
-        new Color32(134, 239, 172, 255);
+    [SerializeField] private Color saveAvailableColor = new Color32(134, 239, 172, 255);
 
-    [SerializeField]
-    private Color noSaveColor =
-        new Color32(100, 116, 139, 255);
+    [SerializeField] private Color noSaveColor = new Color32(100, 116, 139, 255);
 
     [Header("Debug Settings")]
-    [SerializeField] private bool showDebugLogs = false;
+    [SerializeField] private bool showDebugLogs;
 
-    private Canvas activeCanvas;
     private Coroutine positionCoroutine;
-
     private bool isInitialized;
 
-    public Canvas ActiveCanvas => activeCanvas;
+    public Canvas ActiveCanvas { get; private set; }
+    public bool IsMenuVisible => ActiveCanvas != null && ActiveCanvas.gameObject.activeInHierarchy;
 
-    public bool IsMenuVisible =>
-        activeCanvas != null &&
-        activeCanvas.gameObject.activeInHierarchy;
-
-    private void Awake()
-    {
-        HideAllCanvases();
-    }
+    private void Awake() => HideAllCanvases();
 
     private void Start()
     {
-        FindReferences();
+        if (levelManager == null)
+            levelManager = LevelManager.Instance;
+        if (saveManager == null)
+            saveManager = SaveManager.Instance;
+        if (playerCamera == null && Camera.main != null)
+            playerCamera = Camera.main.transform;
 
         if (levelManager == null)
         {
-            Debug.LogError(
-                "UIManager: LevelManager is missing.",
-                this
-            );
-
+            Debug.LogError("UIManager: LevelManager is missing.", this);
             return;
         }
 
-        BindAllButtons();
-
-        levelManager.OnGameStateChanged +=
-            HandleGameStateChanged;
-
+        SetButtonListeners(true);
+        levelManager.OnGameStateChanged += HandleGameStateChanged;
         if (saveManager != null)
-        {
-            saveManager.OnSaveAvailabilityChanged +=
-                HandleSaveAvailabilityChanged;
-        }
+            saveManager.OnSaveAvailabilityChanged += HandleSaveAvailabilityChanged;
 
         isInitialized = true;
-
-        HandleGameStateChanged(
-            levelManager.CurrentState
-        );
+        HandleGameStateChanged(levelManager.CurrentState);
     }
 
-    private void FindReferences()
+    private void OnDestroy()
     {
-        if (levelManager == null)
-        {
-            levelManager = LevelManager.Instance;
-        }
+        if (!isInitialized)
+            return;
 
-        if (saveManager == null)
+        if (levelManager != null)
         {
-            saveManager = SaveManager.Instance;
+            SetButtonListeners(false);
+            levelManager.OnGameStateChanged -= HandleGameStateChanged;
         }
-
-        if (playerCamera == null && Camera.main != null)
-        {
-            playerCamera = Camera.main.transform;
-        }
+        if (saveManager != null)
+            saveManager.OnSaveAvailabilityChanged -= HandleSaveAvailabilityChanged;
     }
 
-    private void BindAllButtons()
+    private void SetButtonListeners(bool subscribe)
     {
-        BindMainMenuButtons();
-        BindSettingsButtons();
-        BindTutorialButtons();
-        BindLevelVictoryButtons();
-        BindDefeatButtons();
-        BindFinalVictoryButtons();
-        BindErrorButtons();
-    }
-
-    private void BindMainMenuButtons()
-    {
-        if (newGameButton != null)
+        void Bind(Button button, UnityAction handler)
         {
-            newGameButton.onClick.AddListener(
-                levelManager.StartNewGame
-            );
+            if (button == null)
+                return;
+
+            if (subscribe)
+                button.onClick.AddListener(handler);
+            else
+                button.onClick.RemoveListener(handler);
         }
 
-        if (continueButton != null)
-        {
-            continueButton.onClick.AddListener(
-                levelManager.ContinueGame
-            );
-        }
-
-        if (settingsButton != null)
-        {
-            settingsButton.onClick.AddListener(
-                HandleSettingsButton
-            );
-        }
-
-        if (exitButton != null)
-        {
-            exitButton.onClick.AddListener(
-                levelManager.QuitGame
-            );
-        }
-    }
-
-    private void BindSettingsButtons()
-    {
-        if (settingsBackButton != null)
-        {
-            settingsBackButton.onClick.AddListener(
-                levelManager.CloseSettings
-            );
-        }
-    }
-
-    private void BindTutorialButtons()
-    {
-        if (startLevelButton != null)
-        {
-            startLevelButton.onClick.AddListener(
-                levelManager.StartTutorialLevel
-            );
-        }
-    }
-
-    private void BindLevelVictoryButtons()
-    {
-        if (victoryContinueButton != null)
-        {
-            victoryContinueButton.onClick.AddListener(
-                levelManager.ContinueGame
-            );
-        }
-
-        if (victoryMainMenuButton != null)
-        {
-            victoryMainMenuButton.onClick.AddListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-    }
-
-    private void BindDefeatButtons()
-    {
-        if (defeatRestartButton != null)
-        {
-            defeatRestartButton.onClick.AddListener(
-                levelManager.RestartGame
-            );
-        }
-
-        if (defeatMainMenuButton != null)
-        {
-            defeatMainMenuButton.onClick.AddListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-    }
-
-    private void BindFinalVictoryButtons()
-    {
-        if (finalRestartButton != null)
-        {
-            finalRestartButton.onClick.AddListener(
-                levelManager.RestartGame
-            );
-        }
-
-        if (finalMainMenuButton != null)
-        {
-            finalMainMenuButton.onClick.AddListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-    }
-
-    private void BindErrorButtons()
-    {
-        if (errorMainMenuButton != null)
-        {
-            errorMainMenuButton.onClick.AddListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
+        Bind(newGameButton, levelManager.StartNewGame);
+        Bind(continueButton, levelManager.ContinueGame);
+        Bind(settingsButton, HandleSettingsButton);
+        Bind(exitButton, levelManager.QuitGame);
+        Bind(settingsBackButton, levelManager.CloseSettings);
+        Bind(startLevelButton, levelManager.StartTutorialLevel);
+        Bind(victoryContinueButton, levelManager.ContinueGame);
+        Bind(victoryMainMenuButton, levelManager.ReturnToMainMenu);
+        Bind(defeatRestartButton, levelManager.RestartGame);
+        Bind(defeatMainMenuButton, levelManager.ReturnToMainMenu);
+        Bind(finalRestartButton, levelManager.RestartGame);
+        Bind(finalMainMenuButton, levelManager.ReturnToMainMenu);
+        Bind(errorMainMenuButton, levelManager.ReturnToMainMenu);
     }
 
     private void HandleSettingsButton()
     {
         if (settingsCanvas == null)
         {
-            Debug.LogWarning(
-                "SettingsCanvas has not been created yet."
-            );
-
+            Debug.LogWarning("SettingsCanvas has not been created yet.");
             return;
         }
-
         levelManager.OpenSettings();
     }
 
     private void HandleGameStateChanged(GameState state)
     {
         HideAllCanvases();
-
         switch (state)
         {
             case GameState.MainMenu:
-
                 RefreshMainMenu();
                 ShowCanvas(mainMenuCanvas);
-
                 break;
-
             case GameState.Settings:
-
                 ShowCanvas(settingsCanvas);
-
                 break;
-
             case GameState.Tutorial:
-
                 RefreshTutorial();
                 ShowCanvas(tutorialCanvas);
-
                 break;
-
             case GameState.LevelCompleted:
-
                 RefreshLevelVictory();
                 ShowCanvas(levelVictoryCanvas);
-
                 break;
-
             case GameState.GameOver:
-
-                RefreshDefeat();
+                SetText(defeatTitleText, "РџРћР РђР–Р•РќРР•");
                 ShowCanvas(defeatCanvas);
-
                 break;
-
             case GameState.Victory:
-
-                RefreshFinalVictory();
+                SetText(finalVictoryTitleText, "Р’Р« РџР РћРЁР›Р РР“Р РЈ");
                 ShowCanvas(finalVictoryCanvas);
-
                 break;
-
             case GameState.GenerationFailed:
-
-                RefreshErrorScreen();
+                string message = levelManager != null ? levelManager.LastError : null;
+                SetText(errorMessageText, string.IsNullOrEmpty(message) ? "РџСЂРѕРёР·РѕС€Р»Р° РЅРµРёР·РІРµСЃС‚РЅР°СЏ РѕС€РёР±РєР°." : message);
                 ShowCanvas(errorCanvas);
-
-                break;
-
-            case GameState.WaitingForSurfaces:
-
-                break;
-
-            case GameState.Playing:
-
                 break;
         }
 
         if (showDebugLogs)
-        {
             Debug.Log($"UI state: {state}");
-        }
     }
 
     private void HandleSaveAvailabilityChanged(bool value)
     {
         RefreshMainMenu();
-
-        if (levelManager != null &&
-            levelManager.CurrentState == GameState.LevelCompleted)
-        {
+        if (levelManager != null && levelManager.CurrentState == GameState.LevelCompleted)
             RefreshLevelVictory();
-        }
     }
 
     private void RefreshMainMenu()
     {
-        bool canContinue =
-            levelManager != null &&
-            levelManager.CanContinueGame;
-
+        bool canContinue = levelManager != null && levelManager.CanContinueGame;
         if (continueButton != null)
-        {
             continueButton.interactable = canContinue;
-        }
 
         if (saveStatusText != null)
         {
-            saveStatusText.text = canContinue
-                ? "Сохранённая игра найдена"
-                : "Нет сохранённой игры";
-
-            saveStatusText.color = canContinue
-                ? saveAvailableColor
-                : noSaveColor;
+            saveStatusText.text = canContinue ? "РЎРѕС…СЂР°РЅС‘РЅРЅР°СЏ РёРіСЂР° РЅР°Р№РґРµРЅР°" : "РќРµС‚ СЃРѕС…СЂР°РЅС‘РЅРЅРѕР№ РёРіСЂС‹";
+            saveStatusText.color = canContinue ? saveAvailableColor : noSaveColor;
         }
+    }
+
+    private void RefreshLevelVictory()
+    {
+        SetText(victoryTitleText, "РџРћР‘Р•Р”Рђ");
+        if (victoryContinueButton != null)
+            victoryContinueButton.interactable = levelManager != null && levelManager.CanContinueGame;
     }
 
     private void RefreshTutorial()
@@ -417,381 +256,115 @@ public class UIManager : MonoBehaviour
             return;
 
         int level = levelManager.CurrentLevel;
-
-        SetText(
-            tutorialLevelText,
-            $"ОБУЧЕНИЕ — УРОВЕНЬ {level}"
-        );
-
+        SetText(tutorialLevelText, $"РћР‘РЈР§Р•РќРР• вЂ” РЈР РћР’Р•РќР¬ {level}");
         switch (level)
         {
             case 1:
-
-                ShowSpiderTutorial();
-
+                SetTutorial(
+                    title: "РџРђРЈРљР",
+                    description: "РџР°СѓРєРё РїРѕСЏРІР»СЏСЋС‚СЃСЏ РёР· СЂР°Р·Р»РѕРјРѕРІ РЅР° РїРѕР»Сѓ. РћРЅРё РїРµСЂРµРґРІРёРіР°СЋС‚СЃСЏ РїРѕ РїРѕРІРµСЂС…РЅРѕСЃС‚Рё " +
+                        "РїРѕР»Р°, РїСЂРµСЃР»РµРґСѓСЋС‚ РёРіСЂРѕРєР° Рё Р°С‚Р°РєСѓСЋС‚ РЅР° Р±Р»РёР·РєРѕРј СЂР°СЃСЃС‚РѕСЏРЅРёРё.",
+                    weapon: "РџРѕРґС…РѕРґСЏС‰РµРµ РѕСЂСѓР¶РёРµ: СЃРІСЏС‚Р°СЏ РІРѕРґР°.",
+                    attack: "РќР°РїСЂР°РІСЊ РѕСЂСѓР¶РёРµ РЅР° РїР°СѓРєР° Рё РЅР°Р¶РјРё РїСЂР°РІС‹Р№ Trigger, С‡С‚РѕР±С‹ Р°С‚Р°РєРѕРІР°С‚СЊ.",
+                    portal: "РќР°РїСЂР°РІСЊ Р»СѓС‡ СѓСЃС‚СЂРѕР№СЃС‚РІР° РІ Р»РµРІРѕР№ СЂСѓРєРµ РЅР° СЂР°Р·Р»РѕРј Рё СѓРґРµСЂР¶РёРІР°Р№ Р»РµРІС‹Р№ Trigger " +
+                        "РґРѕ РґРѕСЃС‚РёР¶РµРЅРёСЏ 100%.",
+                    enemySprite: spiderSprite,
+                    weaponSprite: holyWaterSprite);
                 break;
 
             case 2:
-
-                ShowFlyingBatTutorial();
-
+                SetTutorial(
+                    title: "Р›Р•РўРЈР§РР• РњР«РЁР",
+                    description: "Р›РµС‚СѓС‡РёРµ РјС‹С€Рё РїРѕСЏРІР»СЏСЋС‚СЃСЏ РёР· СЂР°Р·Р»РѕРјРѕРІ РЅР° РїРѕС‚РѕР»РєРµ. РћРЅРё СЃРїРѕСЃРѕР±РЅС‹ Р»РµС‚Р°С‚СЊ, " +
+                        "РёР·РјРµРЅСЏС‚СЊ РІС‹СЃРѕС‚Сѓ Рё РїСЂРµСЃР»РµРґРѕРІР°С‚СЊ РёРіСЂРѕРєР°.",
+                    weapon: "РџРѕРґС…РѕРґСЏС‰РµРµ РѕСЂСѓР¶РёРµ: РїРёСЃС‚РѕР»РµС‚ СЃ СЃРµСЂРµР±СЂСЏРЅС‹РјРё РїСѓР»СЏРјРё.",
+                    attack: "РќР°РІРµРґРё РїРёСЃС‚РѕР»РµС‚ РЅР° Р»РµС‚СѓС‡СѓСЋ РјС‹С€СЊ Рё РЅР°Р¶РјРё РїСЂР°РІС‹Р№ Trigger РґР»СЏ РІС‹СЃС‚СЂРµР»Р°.",
+                    portal: "РќР°РїСЂР°РІСЊ Р»СѓС‡ СѓСЃС‚СЂРѕР№СЃС‚РІР° РІ Р»РµРІРѕР№ СЂСѓРєРµ РЅР° РїРѕС‚РѕР»РѕС‡РЅС‹Р№ СЂР°Р·Р»РѕРј Рё СѓРґРµСЂР¶РёРІР°Р№ " +
+                        "Р»РµРІС‹Р№ Trigger РґРѕ РґРѕСЃС‚РёР¶РµРЅРёСЏ 100%.",
+                    enemySprite: flyingBatSprite,
+                    weaponSprite: pistolSprite);
                 break;
 
             case 3:
-
-                ShowGhostTutorial();
-
+                SetTutorial(
+                    title: "РџР РР—Р РђРљР",
+                    description: "РџСЂРёР·СЂР°РєРё РїРѕСЏРІР»СЏСЋС‚СЃСЏ РёР· РЅР°СЃС‚РµРЅРЅС‹С… СЂР°Р·Р»РѕРјРѕРІ. РћРЅРё Р±С‹СЃС‚СЂРѕ РїРµСЂРµРјРµС‰Р°СЋС‚СЃСЏ РїРѕ " +
+                        "РІРѕР·РґСѓС…Сѓ Рё РјРµРЅСЏСЋС‚ РїСЂРѕР·СЂР°С‡РЅРѕСЃС‚СЊ. РЎРµСЂРµР±СЂСЏРЅС‹Рµ РїСѓР»Рё РЅРµ РЅР°РЅРѕСЃСЏС‚ РёРј СѓСЂРѕРЅ.",
+                    weapon: "РџРѕРґС…РѕРґСЏС‰РµРµ РѕСЂСѓР¶РёРµ: РєСЂРµСЃС‚.",
+                    attack: "РќР°РїСЂР°РІСЊ РєСЂРµСЃС‚ РЅР° РїСЂРёР·СЂР°РєР° Рё СѓРґРµСЂР¶РёРІР°Р№ РїСЂР°РІС‹Р№ Trigger, С‡С‚РѕР±С‹ РЅРµРїСЂРµСЂС‹РІРЅРѕ " +
+                        "РЅР°РЅРѕСЃРёС‚СЊ СѓСЂРѕРЅ.",
+                    portal: "РќР°РїСЂР°РІСЊ Р»СѓС‡ СѓСЃС‚СЂРѕР№СЃС‚РІР° РІ Р»РµРІРѕР№ СЂСѓРєРµ РЅР° СЂР°Р·Р»РѕРј РІ СЃС‚РµРЅРµ Рё СѓРґРµСЂР¶РёРІР°Р№ Р»РµРІС‹Р№ " +
+                        "Trigger РґРѕ РґРѕСЃС‚РёР¶РµРЅРёСЏ 100%.",
+                    enemySprite: ghostSprite,
+                    weaponSprite: crossSprite);
                 break;
 
             case 4:
-
-                ShowDemonTutorial();
-
+                SetTutorial(
+                    title: "Р”Р•РњРћРќР«",
+                    description: "Р”РµРјРѕРЅС‹ РїРѕСЏРІР»СЏСЋС‚СЃСЏ РёР· РЅР°СЃС‚РµРЅРЅС‹С… СЂР°Р·Р»РѕРјРѕРІ Рё РїРµСЂРµРґРІРёРіР°СЋС‚СЃСЏ РїРѕ РїРѕР»Сѓ. РћРЅРё " +
+                        "РјРµРґР»РµРЅРЅС‹Рµ, РЅРѕ РѕР±Р»Р°РґР°СЋС‚ Р±РѕР»СЊС€РёРј Р·Р°РїР°СЃРѕРј Р·РґРѕСЂРѕРІСЊСЏ Рё РЅР°РЅРѕСЃСЏС‚ Р·РЅР°С‡РёС‚РµР»СЊРЅС‹Р№ СѓСЂРѕРЅ.",
+                    weapon: "РџРѕРґС…РѕРґСЏС‰РµРµ РѕСЂСѓР¶РёРµ: СЃРІСЏС‚РѕР№ РѕРіРѕРЅСЊ.",
+                    attack: "РќР°РїСЂР°РІСЊ СЃРІСЏС‚РѕР№ РѕРіРѕРЅСЊ РЅР° РґРµРјРѕРЅР° Рё СѓРґРµСЂР¶РёРІР°Р№ РїСЂР°РІС‹Р№ Trigger, С‡С‚РѕР±С‹ " +
+                        "РЅРµРїСЂРµСЂС‹РІРЅРѕ Р°С‚Р°РєРѕРІР°С‚СЊ.",
+                    portal: "РќР°РїСЂР°РІСЊ Р»СѓС‡ СѓСЃС‚СЂРѕР№СЃС‚РІР° РІ Р»РµРІРѕР№ СЂСѓРєРµ РЅР° РЅР°СЃС‚РµРЅРЅС‹Р№ СЂР°Р·Р»РѕРј Рё СѓРґРµСЂР¶РёРІР°Р№ Р»РµРІС‹Р№ " +
+                        "Trigger РґРѕ РґРѕСЃС‚РёР¶РµРЅРёСЏ 100%.",
+                    enemySprite: demonSprite,
+                    weaponSprite: holyFireSprite);
                 break;
 
             case 5:
-
-                ShowWeaponSwitchingTutorial();
-
+                SetTutorial(
+                    title: "РџР•Р Р•РљР›Р®Р§Р•РќРР• РћР РЈР–РРЇ",
+                    description: "РўРµРїРµСЂСЊ С‚РµР±Рµ РґРѕСЃС‚СѓРїРЅС‹ РІСЃРµ С‡РµС‚С‹СЂРµ РІРёРґР° РѕСЂСѓР¶РёСЏ. РќР° СЃР»РµРґСѓСЋС‰РёС… СѓСЂРѕРІРЅСЏС… РјРѕРіСѓС‚ " +
+                        "РїРѕСЏРІР»СЏС‚СЊСЃСЏ СЂР°Р·РЅС‹Рµ С‚РёРїС‹ РїСЂРѕС‚РёРІРЅРёРєРѕРІ РѕРґРЅРѕРІСЂРµРјРµРЅРЅРѕ.",
+                    weapon: "РЎРІСЏС‚Р°СЏ РІРѕРґР° вЂ” РїР°СѓРєРё.\nРџРёСЃС‚РѕР»РµС‚ вЂ” Р»РµС‚СѓС‡РёРµ РјС‹С€Рё.\nРљСЂРµСЃС‚ вЂ” РїСЂРёР·СЂР°РєРё.\nРЎРІСЏС‚РѕР№ " +
+                        "РѕРіРѕРЅСЊ вЂ” РґРµРјРѕРЅС‹.",
+                    attack: "РљРЅРѕРїРєР° A вЂ” СЃР»РµРґСѓСЋС‰РµРµ РѕСЂСѓР¶РёРµ.\nРљРЅРѕРїРєР° B вЂ” РїСЂРµРґС‹РґСѓС‰РµРµ РѕСЂСѓР¶РёРµ.\nРџСЂР°РІС‹Р№ " +
+                        "Trigger вЂ” Р°С‚Р°РєР°.",
+                    portal: "Р”Р»СЏ РїСЂРѕС…РѕР¶РґРµРЅРёСЏ СѓСЂРѕРІРЅСЏ Р·Р°РєСЂРѕР№ РІСЃРµ СЂР°Р·Р»РѕРјС‹ Рё СѓРЅРёС‡С‚РѕР¶СЊ РІСЃРµС… РѕСЃС‚Р°РІС€РёС…СЃСЏ РїСЂРѕС‚РёРІРЅРёРєРѕРІ.",
+                    enemySprite: null,
+                    weaponSprite: allWeaponsSprite);
                 break;
 
             default:
-
-                ShowDefaultTutorial();
-
+                SetTutorial(
+                    title: "РџРћР”Р“РћРўРћР’РљРђ Рљ РЈР РћР’РќР®",
+                    description: "РЈРЅРёС‡С‚РѕР¶СЊ РІСЃРµС… РїСЂРѕС‚РёРІРЅРёРєРѕРІ Рё Р·Р°РєСЂРѕР№ РІСЃРµ СЂР°Р·Р»РѕРјС‹.",
+                    weapon: string.Empty,
+                    attack: string.Empty,
+                    portal: string.Empty,
+                    enemySprite: null,
+                    weaponSprite: null);
                 break;
         }
     }
 
-    private void ShowSpiderTutorial()
+    private void SetTutorial(string title, string description, string weapon, string attack,
+        string portal, Sprite enemySprite, Sprite weaponSprite)
     {
-        SetText(
-            tutorialTitleText,
-            "ПАУКИ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Пауки появляются из разломов на полу. " +
-            "Они передвигаются по поверхности пола, " +
-            "преследуют игрока и атакуют на близком расстоянии."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            "Подходящее оружие: святая вода."
-        );
-
-        SetText(
-            tutorialAttackText,
-            "Направь оружие на паука и нажми " +
-            "правый Trigger, чтобы атаковать."
-        );
-
-        SetText(
-            tutorialPortalText,
-            "Направь луч устройства в левой руке " +
-            "на разлом и удерживай левый Trigger " +
-            "до достижения 100%."
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            spiderSprite
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            holyWaterSprite
-        );
+        SetText(tutorialTitleText, title);
+        SetText(tutorialDescriptionText, description);
+        SetText(tutorialWeaponText, weapon);
+        SetText(tutorialAttackText, attack);
+        SetText(tutorialPortalText, portal);
+        SetImage(tutorialEnemyImage, enemySprite);
+        SetImage(tutorialWeaponImage, weaponSprite);
     }
 
-    private void ShowFlyingBatTutorial()
+    private static void SetText(TMP_Text target, string value)
     {
-        SetText(
-            tutorialTitleText,
-            "ЛЕТУЧИЕ МЫШИ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Летучие мыши появляются из разломов " +
-            "на потолке. Они способны летать, " +
-            "изменять высоту и преследовать игрока."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            "Подходящее оружие: пистолет " +
-            "с серебряными пулями."
-        );
-
-        SetText(
-            tutorialAttackText,
-            "Наведи пистолет на летучую мышь " +
-            "и нажми правый Trigger для выстрела."
-        );
-
-        SetText(
-            tutorialPortalText,
-            "Направь луч устройства в левой руке " +
-            "на потолочный разлом и удерживай " +
-            "левый Trigger до достижения 100%."
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            flyingBatSprite
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            pistolSprite
-        );
+        if (target != null)
+            target.text = value;
     }
 
-    private void ShowGhostTutorial()
-    {
-        SetText(
-            tutorialTitleText,
-            "ПРИЗРАКИ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Призраки появляются из настенных разломов. " +
-            "Они быстро перемещаются по воздуху " +
-            "и меняют прозрачность. " +
-            "Серебряные пули не наносят им урон."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            "Подходящее оружие: крест."
-        );
-
-        SetText(
-            tutorialAttackText,
-            "Направь крест на призрака и удерживай " +
-            "правый Trigger, чтобы непрерывно " +
-            "наносить урон."
-        );
-
-        SetText(
-            tutorialPortalText,
-            "Направь луч устройства в левой руке " +
-            "на разлом в стене и удерживай " +
-            "левый Trigger до достижения 100%."
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            ghostSprite
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            crossSprite
-        );
-    }
-
-    private void ShowDemonTutorial()
-    {
-        SetText(
-            tutorialTitleText,
-            "ДЕМОНЫ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Демоны появляются из настенных разломов " +
-            "и передвигаются по полу. Они медленные, " +
-            "но обладают большим запасом здоровья " +
-            "и наносят значительный урон."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            "Подходящее оружие: святой огонь."
-        );
-
-        SetText(
-            tutorialAttackText,
-            "Направь святой огонь на демона " +
-            "и удерживай правый Trigger, " +
-            "чтобы непрерывно атаковать."
-        );
-
-        SetText(
-            tutorialPortalText,
-            "Направь луч устройства в левой руке " +
-            "на настенный разлом и удерживай " +
-            "левый Trigger до достижения 100%."
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            demonSprite
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            holyFireSprite
-        );
-    }
-
-    private void ShowWeaponSwitchingTutorial()
-    {
-        SetText(
-            tutorialTitleText,
-            "ПЕРЕКЛЮЧЕНИЕ ОРУЖИЯ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Теперь тебе доступны все четыре вида оружия. " +
-            "На следующих уровнях могут появляться " +
-            "разные типы противников одновременно."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            "Святая вода — пауки.\n" +
-            "Пистолет — летучие мыши.\n" +
-            "Крест — призраки.\n" +
-            "Святой огонь — демоны."
-        );
-
-        SetText(
-            tutorialAttackText,
-            "Кнопка A — следующее оружие.\n" +
-            "Кнопка B — предыдущее оружие.\n" +
-            "Правый Trigger — атака."
-        );
-
-        SetText(
-            tutorialPortalText,
-            "Для прохождения уровня закрой все разломы " +
-            "и уничтожь всех оставшихся противников."
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            null
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            allWeaponsSprite
-        );
-    }
-
-    private void ShowDefaultTutorial()
-    {
-        SetText(
-            tutorialTitleText,
-            "ПОДГОТОВКА К УРОВНЮ"
-        );
-
-        SetText(
-            tutorialDescriptionText,
-            "Уничтожь всех противников " +
-            "и закрой все разломы."
-        );
-
-        SetText(
-            tutorialWeaponText,
-            string.Empty
-        );
-
-        SetText(
-            tutorialAttackText,
-            string.Empty
-        );
-
-        SetText(
-            tutorialPortalText,
-            string.Empty
-        );
-
-        SetImage(
-            tutorialEnemyImage,
-            null
-        );
-
-        SetImage(
-            tutorialWeaponImage,
-            null
-        );
-    }
-
-    private void RefreshLevelVictory()
-    {
-        SetText(
-            victoryTitleText,
-            "ПОБЕДА"
-        );
-
-        if (victoryContinueButton != null)
-        {
-            victoryContinueButton.interactable =
-                levelManager != null &&
-                levelManager.CanContinueGame;
-        }
-    }
-
-    private void RefreshDefeat()
-    {
-        SetText(
-            defeatTitleText,
-            "ПОРАЖЕНИЕ"
-        );
-    }
-
-    private void RefreshFinalVictory()
-    {
-        SetText(
-            finalVictoryTitleText,
-            "ВЫ ПРОШЛИ ИГРУ"
-        );
-    }
-
-    private void RefreshErrorScreen()
-    {
-        string message =
-            levelManager != null &&
-            !string.IsNullOrEmpty(levelManager.LastError)
-            ? levelManager.LastError
-            : "Произошла неизвестная ошибка.";
-
-        SetText(
-            errorMessageText,
-            message
-        );
-    }
-
-    private void SetText(
-        TMP_Text target,
-        string value)
-    {
-        if (target == null)
-            return;
-
-        target.text = value;
-    }
-
-    private void SetImage(
-        Image target,
-        Sprite sprite)
+    private static void SetImage(Image target, Sprite sprite)
     {
         if (target == null)
             return;
 
         target.sprite = sprite;
-
-        target.gameObject.SetActive(
-            sprite != null
-        );
+        target.gameObject.SetActive(sprite != null);
     }
 
     private void ShowCanvas(Canvas canvas)
@@ -799,81 +372,39 @@ public class UIManager : MonoBehaviour
         if (canvas == null)
         {
             if (showDebugLogs)
-            {
-                Debug.LogWarning(
-                    "UIManager: Requested Canvas " +
-                    "has not been assigned."
-                );
-            }
-
+                Debug.LogWarning("UIManager: Requested Canvas has not been assigned.");
             return;
         }
 
-        activeCanvas = canvas;
-
-        PositionCanvas(canvas);
-
+        ActiveCanvas = canvas;
+        RecenterActiveCanvas();
         canvas.enabled = true;
         canvas.gameObject.SetActive(true);
-
-        if (positionCoroutine != null)
-        {
-            StopCoroutine(positionCoroutine);
-        }
-
-        positionCoroutine = StartCoroutine(
-            PositionAfterTracking(canvas)
-        );
+        positionCoroutine = StartCoroutine(PositionAfterTracking(canvas));
     }
 
     private IEnumerator PositionAfterTracking(Canvas canvas)
     {
         yield return null;
-
-        if (activeCanvas == canvas)
-        {
-            PositionCanvas(canvas);
-        }
+        if (ActiveCanvas == canvas)
+            RecenterActiveCanvas();
 
         positionCoroutine = null;
     }
 
-    private void PositionCanvas(Canvas canvas)
+    public void RecenterActiveCanvas()
     {
-        if (canvas == null || playerCamera == null)
+        if (ActiveCanvas == null || playerCamera == null)
             return;
 
         Vector3 forward = playerCamera.forward;
-
         forward.y = 0f;
-
         if (forward.sqrMagnitude < 0.0001f)
-        {
             forward = Vector3.forward;
-        }
 
         forward.Normalize();
-
-        Vector3 targetPosition =
-            playerCamera.position +
-            forward * menuDistance +
-            Vector3.up * verticalOffset;
-
-        canvas.transform.position = targetPosition;
-
-        canvas.transform.rotation =
-            Quaternion.LookRotation(
-                forward,
-                Vector3.up
-            );
-    }
-
-    public void RecenterActiveCanvas()
-    {
-        if (activeCanvas != null)
-        {
-            PositionCanvas(activeCanvas);
-        }
+        Vector3 position = playerCamera.position + forward * menuDistance + Vector3.up * verticalOffset;
+        ActiveCanvas.transform.SetPositionAndRotation(position, Quaternion.LookRotation(forward, Vector3.up));
     }
 
     private void HideAllCanvases()
@@ -881,145 +412,22 @@ public class UIManager : MonoBehaviour
         if (positionCoroutine != null)
         {
             StopCoroutine(positionCoroutine);
-
             positionCoroutine = null;
         }
 
-        SetCanvasActive(mainMenuCanvas, false);
-        SetCanvasActive(settingsCanvas, false);
-        SetCanvasActive(tutorialCanvas, false);
-        SetCanvasActive(levelVictoryCanvas, false);
-        SetCanvasActive(defeatCanvas, false);
-        SetCanvasActive(finalVictoryCanvas, false);
-        SetCanvasActive(errorCanvas, false);
-
-        activeCanvas = null;
+        Hide(mainMenuCanvas);
+        Hide(settingsCanvas);
+        Hide(tutorialCanvas);
+        Hide(levelVictoryCanvas);
+        Hide(defeatCanvas);
+        Hide(finalVictoryCanvas);
+        Hide(errorCanvas);
+        ActiveCanvas = null;
     }
 
-    private void SetCanvasActive(
-        Canvas canvas,
-        bool value)
+    private static void Hide(Canvas canvas)
     {
         if (canvas != null)
-        {
-            canvas.gameObject.SetActive(value);
-        }
-    }
-
-    private void UnbindAllButtons()
-    {
-        if (levelManager == null)
-            return;
-
-        if (newGameButton != null)
-        {
-            newGameButton.onClick.RemoveListener(
-                levelManager.StartNewGame
-            );
-        }
-
-        if (continueButton != null)
-        {
-            continueButton.onClick.RemoveListener(
-                levelManager.ContinueGame
-            );
-        }
-
-        if (settingsButton != null)
-        {
-            settingsButton.onClick.RemoveListener(
-                HandleSettingsButton
-            );
-        }
-
-        if (exitButton != null)
-        {
-            exitButton.onClick.RemoveListener(
-                levelManager.QuitGame
-            );
-        }
-
-        if (settingsBackButton != null)
-        {
-            settingsBackButton.onClick.RemoveListener(
-                levelManager.CloseSettings
-            );
-        }
-
-        if (startLevelButton != null)
-        {
-            startLevelButton.onClick.RemoveListener(
-                levelManager.StartTutorialLevel
-            );
-        }
-
-        if (victoryContinueButton != null)
-        {
-            victoryContinueButton.onClick.RemoveListener(
-                levelManager.ContinueGame
-            );
-        }
-
-        if (victoryMainMenuButton != null)
-        {
-            victoryMainMenuButton.onClick.RemoveListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-
-        if (defeatRestartButton != null)
-        {
-            defeatRestartButton.onClick.RemoveListener(
-                levelManager.RestartGame
-            );
-        }
-
-        if (defeatMainMenuButton != null)
-        {
-            defeatMainMenuButton.onClick.RemoveListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-
-        if (finalRestartButton != null)
-        {
-            finalRestartButton.onClick.RemoveListener(
-                levelManager.RestartGame
-            );
-        }
-
-        if (finalMainMenuButton != null)
-        {
-            finalMainMenuButton.onClick.RemoveListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-
-        if (errorMainMenuButton != null)
-        {
-            errorMainMenuButton.onClick.RemoveListener(
-                levelManager.ReturnToMainMenu
-            );
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (!isInitialized)
-            return;
-
-        UnbindAllButtons();
-
-        if (levelManager != null)
-        {
-            levelManager.OnGameStateChanged -=
-                HandleGameStateChanged;
-        }
-
-        if (saveManager != null)
-        {
-            saveManager.OnSaveAvailabilityChanged -=
-                HandleSaveAvailabilityChanged;
-        }
+            canvas.gameObject.SetActive(false);
     }
 }

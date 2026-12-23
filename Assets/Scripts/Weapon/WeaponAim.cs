@@ -36,17 +36,14 @@ public class WeaponAim : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (weaponController == null ||
-    !weaponController.GameplayEnabled)
-        {
-            if (lineRenderer != null)
-                lineRenderer.enabled = false;
-
-            return;
-        }
-
         if (lineRenderer == null)
             return;
+
+        if (weaponController == null || !weaponController.GameplayEnabled)
+        {
+            lineRenderer.enabled = false;
+            return;
+        }
 
         bool effectActive =
             hideAimDuringAttack &&
@@ -55,7 +52,6 @@ public class WeaponAim : MonoBehaviour
 
         if (!showAim ||
             effectActive ||
-            weaponController == null ||
             firePoint == null ||
             weaponController.CurrentWeapon == null ||
             (playerHealth != null && playerHealth.IsDead))

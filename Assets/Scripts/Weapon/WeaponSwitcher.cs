@@ -1,7 +1,7 @@
-using UnityEngine;
-using UnityEngine.InputSystem;
 using System;
 using System.Collections.Generic;
+using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class WeaponSwitcher : MonoBehaviour
 {
@@ -14,7 +14,7 @@ public class WeaponSwitcher : MonoBehaviour
     [SerializeField] private InputActionReference previousWeaponAction;
 
     [Header("Standalone Testing")]
-    [SerializeField] private bool autoConfigureTestLevel = false;
+    [SerializeField] private bool autoConfigureTestLevel;
     [SerializeField] private LevelDefinition testLevel;
 
     [Header("Current Level Settings")]
@@ -23,62 +23,41 @@ public class WeaponSwitcher : MonoBehaviour
     [SerializeField] private bool gameplayEnabled;
 
     [Header("Available Weapons")]
-    [SerializeField]
-    private List<WeaponDefinition> availableWeapons = new();
+    [SerializeField] private List<WeaponDefinition> availableWeapons = new();
 
     [Header("Debug")]
     [SerializeField] private int currentWeaponIndex = -1;
-    [SerializeField] private bool showDebugLogs = false;
+    [SerializeField] private bool showDebugLogs;
 
-    private LevelDefinition currentDefinition;
+    private InputAction rightA;
+    private InputAction rightB;
 
     public int CurrentLevel => currentLevel;
+    public bool AllowWeaponSwitching => allowWeaponSwitching;
+    public bool GameplayEnabled => gameplayEnabled;
+    public int AvailableWeaponCount => availableWeapons.Count;
+    public LevelDefinition CurrentDefinition { get; private set; }
 
-    public bool AllowWeaponSwitching =>
-        allowWeaponSwitching;
+    public event Action<WeaponDefinition> OnWeaponSwitched;
+    public event Action<int> OnWeaponAvailabilityChanged;
 
-    public bool GameplayEnabled =>
-        gameplayEnabled;
-
-    public int AvailableWeaponCount =>
-        availableWeapons.Count;
-
-    public LevelDefinition CurrentDefinition =>
-        currentDefinition;
-
-    public event Action<WeaponDefinition>
-        OnWeaponSwitched;
-
-    public event Action<int>
-        OnWeaponAvailabilityChanged;
+    private bool CanSwitch => gameplayEnabled && allowWeaponSwitching &&
+        availableWeapons.Count > 1 && weaponController != null &&
+        (playerHealth == null || !playerHealth.IsDead);
 
     private void Awake()
     {
         if (weaponController == null)
-        {
-            weaponController =
-                GetComponent<WeaponController>();
-        }
-
+            weaponController = GetComponent<WeaponController>();
         if (playerHealth == null)
-        {
-            playerHealth =
-                FindFirstObjectByType<PlayerHealth>();
-        }
+            playerHealth = FindFirstObjectByType<PlayerHealth>();
 
-        availableWeapons.Clear();
-
-        currentWeaponIndex = -1;
-        allowWeaponSwitching = false;
-        gameplayEnabled = false;
+        ResetWeapons();
     }
-
-    // Own these actions so menu and locomotion maps cannot disable just one direction.
-    private InputAction rightA;
-    private InputAction rightB;
 
     private void OnEnable()
     {
+        // Keep both directions independent of the menu and locomotion action maps.
         rightA ??= new InputAction("CycleForward", InputActionType.Button,
             "<XRController>{RightHand}/primaryButton");
         rightB ??= new InputAction("CycleBackward", InputActionType.Button,
@@ -101,40 +80,19 @@ public class WeaponSwitcher : MonoBehaviour
 
     private void Start()
     {
-        if (autoConfigureTestLevel &&
-            testLevel != null)
-        {
+        if (autoConfigureTestLevel && testLevel != null)
             ConfigureLevel(testLevel);
-        }
     }
 
     private void Update()
     {
-        if (!gameplayEnabled)
+        if (!CanSwitch)
             return;
-
-        if (playerHealth != null &&
-            playerHealth.IsDead)
-        {
-            return;
-        }
-
-        if (!allowWeaponSwitching ||
-            availableWeapons.Count <= 1)
-        {
-            return;
-        }
 
         bool forward = Pressed(rightA, nextWeaponAction);
         bool backward = Pressed(rightB, previousWeaponAction);
-
-        if (forward == backward)
-            return;
-
-        if (forward)
-            SelectNextWeapon();
-        else
-            SelectPreviousWeapon();
+        if (forward != backward)
+            Cycle(forward ? 1 : -1);
     }
 
     private static bool Pressed(InputAction button, InputActionReference fallback)
@@ -146,250 +104,121 @@ public class WeaponSwitcher : MonoBehaviour
         return action != null && action.enabled && action.WasPressedThisFrame();
     }
 
-    public void ConfigureLevel(
-        LevelDefinition definition)
+    public void ConfigureLevel(LevelDefinition definition)
     {
-        gameplayEnabled = false;
-
-        currentDefinition = definition;
-
-        availableWeapons.Clear();
-
-        currentWeaponIndex = -1;
-        allowWeaponSwitching = false;
-
+        ResetWeapons();
+        CurrentDefinition = definition;
         if (definition == null)
         {
-            Debug.LogError(
-                "WeaponSwitcher: level definition is missing.",
-                this
-            );
-
+            Debug.LogError("WeaponSwitcher: level definition is missing.", this);
             return;
         }
 
         currentLevel = definition.levelNumber;
-
         if (definition.availableWeapons != null)
         {
-            foreach (WeaponDefinition weapon in
-                     definition.availableWeapons)
+            foreach (var weapon in definition.availableWeapons)
             {
-                if (weapon == null ||
-                    weapon.weaponPrefab == null)
-                {
-                    continue;
-                }
-
-                if (!availableWeapons.Contains(weapon))
-                {
+                if (weapon != null && weapon.weaponPrefab != null && !availableWeapons.Contains(weapon))
                     availableWeapons.Add(weapon);
-                }
             }
         }
 
         if (availableWeapons.Count == 0)
         {
-            Debug.LogError(
-                $"WeaponSwitcher: no valid weapons " +
-                $"for level {currentLevel}.",
-                this
-            );
-
+            Debug.LogError($"WeaponSwitcher: no valid weapons for level {currentLevel}.", this);
             return;
         }
 
-        allowWeaponSwitching =
-            definition.allowWeaponSwitching &&
-            availableWeapons.Count > 1;
-
-        int startingIndex = availableWeapons.IndexOf(
-            definition.startingWeapon
-        );
-
-        if (startingIndex < 0)
+        allowWeaponSwitching = definition.allowWeaponSwitching && availableWeapons.Count > 1;
+        int index = availableWeapons.IndexOf(definition.startingWeapon);
+        if (index < 0)
         {
-            startingIndex = 0;
-
-            Debug.LogWarning(
-                "WeaponSwitcher: starting weapon is " +
-                "not available. Using the first weapon.",
-                this
-            );
+            Debug.LogWarning("WeaponSwitcher: starting weapon is not available. Using the first weapon.", this);
+            index = 0;
         }
 
-        EquipWeaponByIndex(startingIndex);
-
+        EquipWeaponByIndex(index);
         gameplayEnabled = true;
-
-        OnWeaponAvailabilityChanged?.Invoke(
-            availableWeapons.Count
-        );
-
+        OnWeaponAvailabilityChanged?.Invoke(availableWeapons.Count);
         if (showDebugLogs)
-        {
-            Debug.Log(
-                $"WeaponSwitcher: level {currentLevel} | " +
-                $"Available weapons: {availableWeapons.Count} | " +
-                $"Switching: {allowWeaponSwitching}"
-            );
-        }
+            Debug.Log($"WeaponSwitcher: level {currentLevel} | Available weapons: {availableWeapons.Count} | " +
+                      $"Switching: {allowWeaponSwitching}");
     }
 
     public void SelectNextWeapon()
     {
-        if (!CanSwitchWeapon())
-            return;
-
-        SynchronizeCurrentWeaponIndex();
-
-        int nextIndex =
-            (currentWeaponIndex + 1) %
-            availableWeapons.Count;
-
-        EquipWeaponByIndex(nextIndex);
+        if (CanSwitch)
+            Cycle(1);
     }
 
     public void SelectPreviousWeapon()
     {
-        if (!CanSwitchWeapon())
-            return;
-
-        SynchronizeCurrentWeaponIndex();
-
-        int previousIndex =
-            (currentWeaponIndex - 1 +
-             availableWeapons.Count) %
-            availableWeapons.Count;
-
-        EquipWeaponByIndex(previousIndex);
+        if (CanSwitch)
+            Cycle(-1);
     }
 
-    public void SelectWeapon(
-        WeaponDefinition weapon)
+    private void Cycle(int step)
     {
-        if (!CanSwitchWeapon())
-            return;
-
-        if (weapon == null)
-            return;
-
-        int index = availableWeapons.IndexOf(weapon);
-
-        if (index < 0)
-            return;
-
-        EquipWeaponByIndex(index);
+        // The controller can also equip a weapon directly.
+        int index = Mathf.Max(0, availableWeapons.IndexOf(weaponController.CurrentWeapon));
+        int count = availableWeapons.Count;
+        EquipWeaponByIndex((index + step + count) % count);
     }
 
-    private bool CanSwitchWeapon()
+    public void SelectWeapon(WeaponDefinition weapon)
     {
-        if (!gameplayEnabled ||
-            !allowWeaponSwitching ||
-            availableWeapons.Count <= 1 ||
-            weaponController == null)
-        {
-            return false;
-        }
-
-        if (playerHealth != null &&
-            playerHealth.IsDead)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
-    private void SynchronizeCurrentWeaponIndex()
-    {
-        if (weaponController == null)
-            return;
-
-        int index = availableWeapons.IndexOf(
-            weaponController.CurrentWeapon
-        );
-
-        currentWeaponIndex = index >= 0
-            ? index
-            : 0;
+        if (CanSwitch && weapon != null)
+            EquipWeaponByIndex(availableWeapons.IndexOf(weapon));
     }
 
     private void EquipWeaponByIndex(int index)
     {
         if (weaponController == null)
         {
-            Debug.LogError(
-                "WeaponSwitcher: WeaponController is missing.",
-                this
-            );
-
+            Debug.LogError("WeaponSwitcher: WeaponController is missing.", this);
             return;
         }
 
-        if (index < 0 ||
-            index >= availableWeapons.Count)
-        {
+        if (index < 0 || index >= availableWeapons.Count)
             return;
-        }
 
-        WeaponDefinition weapon =
-            availableWeapons[index];
-
-        if (weapon == null ||
-            weapon.weaponPrefab == null)
-        {
+        var weapon = availableWeapons[index];
+        if (weapon == null || weapon.weaponPrefab == null)
             return;
-        }
 
         currentWeaponIndex = index;
-
         if (weaponController.CurrentWeapon != weapon)
-        {
             weaponController.EquipWeapon(weapon);
-        }
 
         OnWeaponSwitched?.Invoke(weapon);
-
         if (showDebugLogs)
-        {
-            Debug.Log(
-                $"Weapon equipped: {weapon.weaponName}"
-            );
-        }
+            Debug.Log($"Weapon equipped: {weapon.weaponName}");
     }
 
-    public bool IsWeaponAvailable(
-        WeaponDefinition weapon)
-    {
-        return weapon != null &&
-               availableWeapons.Contains(weapon);
-    }
+    public bool IsWeaponAvailable(WeaponDefinition weapon) =>
+        weapon != null && availableWeapons.Contains(weapon);
 
     public void SetGameplayEnabled(bool value)
     {
         gameplayEnabled = value;
-
         if (showDebugLogs)
-        {
-            Debug.Log(
-                $"Weapon switching enabled: {value}"
-            );
-        }
+            Debug.Log($"Weapon switching enabled: {value}");
+    }
+
+    private void ResetWeapons()
+    {
+        gameplayEnabled = false;
+        allowWeaponSwitching = false;
+        currentWeaponIndex = -1;
+        availableWeapons.Clear();
     }
 
     public void ClearAvailableWeapons()
     {
-        gameplayEnabled = false;
-        allowWeaponSwitching = false;
-
-        currentWeaponIndex = -1;
+        ResetWeapons();
         currentLevel = 0;
-
-        currentDefinition = null;
-
-        availableWeapons.Clear();
-
+        CurrentDefinition = null;
         OnWeaponAvailabilityChanged?.Invoke(0);
     }
 }

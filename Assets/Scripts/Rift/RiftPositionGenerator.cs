@@ -26,6 +26,8 @@ public class RiftPositionGenerator : MonoBehaviour
         if (surfaceManager == null)
             return false;
 
+        float halfWidth = riftSize.x / 2f + edgePadding;
+        float halfHeight = riftSize.y / 2f + edgePadding;
         for (int i = 0; i < maxAttempts; i++)
         {
             ARPlane plane =
@@ -34,17 +36,13 @@ public class RiftPositionGenerator : MonoBehaviour
             if (plane == null)
                 return false;
 
-            float halfWidth = riftSize.x / 2f + edgePadding;
-            float halfHeight = riftSize.y / 2f + edgePadding;
-
             float availableX = plane.size.x / 2f - halfWidth;
             float availableY = plane.size.y / 2f - halfHeight;
 
             if (availableX <= 0 || availableY <= 0)
                 continue;
 
-            Vector3 localCenter =
-    plane.transform.InverseTransformPoint(plane.center);
+            Vector3 localCenter = plane.transform.InverseTransformPoint(plane.center);
 
             Vector2 point = new Vector2(
                 localCenter.x,
@@ -94,21 +92,10 @@ public class RiftPositionGenerator : MonoBehaviour
         if (!boundary.IsCreated || boundary.Length < 3)
             return false;
 
-        Vector2[] corners =
-        {
-            center + new Vector2(-halfWidth, -halfHeight),
-            center + new Vector2(-halfWidth, halfHeight),
-            center + new Vector2(halfWidth, -halfHeight),
-            center + new Vector2(halfWidth, halfHeight)
-        };
-
-        foreach (Vector2 corner in corners)
-        {
-            if (!IsInsidePolygon(corner, boundary))
-                return false;
-        }
-
-        return true;
+        return IsInsidePolygon(center + new Vector2(-halfWidth, -halfHeight), boundary)
+            && IsInsidePolygon(center + new Vector2(-halfWidth, halfHeight), boundary)
+            && IsInsidePolygon(center + new Vector2(halfWidth, -halfHeight), boundary)
+            && IsInsidePolygon(center + new Vector2(halfWidth, halfHeight), boundary);
     }
 
     private bool IsInsidePolygon(

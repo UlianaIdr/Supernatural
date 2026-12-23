@@ -39,14 +39,7 @@ public class WeaponEffects : MonoBehaviour
 
     private void LateUpdate()
     {
-        if (weaponController == null ||
-    !weaponController.GameplayEnabled)
-        {
-            StopAllEffects();
-            return;
-        }
-
-        if (weaponController == null ||
+        if (weaponController == null || !weaponController.GameplayEnabled ||
             firePoint == null ||
             weaponController.CurrentWeapon == null ||
             (playerHealth != null && playerHealth.IsDead))
@@ -55,25 +48,13 @@ public class WeaponEffects : MonoBehaviour
             return;
         }
 
-        WeaponDefinition weapon =
-            weaponController.CurrentWeapon;
+        var weapon = weaponController.CurrentWeapon;
 
-        if (lastWeapon != weapon)
-        {
-            StopAllEffects();
-            lastWeapon = weapon;
-        }
+        SyncWeapon(weapon);
+        bool triggerHeld = weaponController.IsTriggerPressed;
 
-        bool triggerHeld =
-            weaponController.IsTriggerPressed;
-
-        bool showCross =
-            weapon.weaponType == WeaponType.Cross &&
-            triggerHeld;
-
-        bool showFire =
-            weapon.weaponType == WeaponType.HolyFire &&
-            triggerHeld;
+        bool showCross = triggerHeld && weapon.weaponType == WeaponType.Cross;
+        bool showFire = triggerHeld && weapon.weaponType == WeaponType.HolyFire;
 
         if (!visual || !visual.isActiveAndEnabled || visual.kind != weapon.weaponType)
             visual = weaponController.GetComponentInChildren<RelicVisual>();
@@ -84,22 +65,36 @@ public class WeaponEffects : MonoBehaviour
             holyFireActive = showFire;
             visual.Show(showFire || showCross,
                 showCross ? GetAttackEndPoint(weapon.attackRange) : Vector3.zero, weapon.attackRange);
-            UpdateBulletTrail();
-            return;
         }
-        UpdateCrossBeam(showCross, weapon);
-        UpdateHolyFire(showFire, weapon);
+        else
+        {
+            UpdateCrossBeam(showCross, weapon);
+            UpdateHolyFire(showFire, weapon);
+        }
+
         UpdateBulletTrail();
+    }
+
+    private void SyncWeapon(WeaponDefinition weapon)
+    {
+        if (lastWeapon == weapon)
+            return;
+
+        StopAllEffects();
+        lastWeapon = weapon;
     }
 
     private void UpdateCrossBeam(
         bool active,
         WeaponDefinition weapon)
     {
-        crossBeamActive = active && crossBeam != null;
-
         if (crossBeam == null)
+        {
+            crossBeamActive = false;
             return;
+        }
+
+        crossBeamActive = active;
 
         crossBeam.enabled = crossBeamActive;
 
@@ -127,11 +122,7 @@ public class WeaponEffects : MonoBehaviour
             return;
         }
 
-        if (lastWeapon != weaponController.CurrentWeapon)
-        {
-            StopAllEffects();
-            lastWeapon = weaponController.CurrentWeapon;
-        }
+        SyncWeapon(weaponController.CurrentWeapon);
 
         silverBulletTrail.positionCount = 2;
 
@@ -171,10 +162,13 @@ public class WeaponEffects : MonoBehaviour
         bool active,
         WeaponDefinition weapon)
     {
-        holyFireActive = active && holyFireStream != null;
-
         if (holyFireStream == null)
+        {
+            holyFireActive = false;
             return;
+        }
+
+        holyFireActive = active;
 
         if (holyFireActive)
         {

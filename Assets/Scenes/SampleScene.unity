@@ -209,8 +209,6 @@ GameObject:
   - component: {fileID: 40087598}
   - component: {fileID: 40087603}
   - component: {fileID: 40087604}
-  - component: {fileID: 40087605}
-  - component: {fileID: 40087606}
   - component: {fileID: 40087608}
   - component: {fileID: 40087607}
   - component: {fileID: 40087609}
@@ -328,34 +326,6 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: 
   planeManager: {fileID: 40087599}
---- !u!114 &40087605
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 40087597}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 281d9b3c1e58f1943ab18bd936c6951b, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  planeManager: {fileID: 40087599}
-  debugText: {fileID: 60817129}
---- !u!114 &40087606
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 40087597}
-  m_Enabled: 0
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: e8cff5eb40e41c547a1f970199796ed0, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  planeManager: {fileID: 40087599}
-  markerPrefab: {fileID: 3157835890292549874, guid: fbe3f2bb4aebffb41a166788f185ad60, type: 3}
 --- !u!114 &40087607
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -5779,7 +5749,6 @@ MonoBehaviour:
   surfaceManager: {fileID: 40087608}
   riftSpawner: {fileID: 1300433466}
   enemyManager: {fileID: 1365890516}
-  scoreManager: {fileID: 1519499299}
   saveManager: {fileID: 1525454804}
   playerHealth: {fileID: 40087609}
   weaponController: {fileID: 1718837623}
@@ -11414,7 +11383,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   surfaceManager: {fileID: 40087608}
   positionGenerator: {fileID: 40087607}
-  scoreManager: {fileID: 1519499299}
   autoStart: 0
   testLevel: {fileID: 11400000, guid: 9334a30aa83f30242ae798dd2ad6d50a, type: 2}
   minRiftGap: 0.3
@@ -12713,64 +12681,6 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1506481089}
   m_CullTransparentMesh: 1
---- !u!1 &1519499298
-GameObject:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  serializedVersion: 6
-  m_Component:
-  - component: {fileID: 1519499300}
-  - component: {fileID: 1519499299}
-  m_Layer: 0
-  m_Name: ScoreManager
-  m_TagString: Untagged
-  m_Icon: {fileID: 0}
-  m_NavMeshLayer: 0
-  m_StaticEditorFlags: 0
-  m_IsActive: 1
---- !u!114 &1519499299
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1519499298}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 25b8d3c637b8a3c4197afef49fe0d9f1, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: 
-  enemyManager: {fileID: 1365890516}
-  totalScore: 0
-  enemyScore: 0
-  riftScore: 0
-  levelScore: 0
-  totalKilledEnemies: 0
-  totalClosedRifts: 0
-  completedLevels: 0
-  spidersKilled: 0
-  flyingBatsKilled: 0
-  ghostsKilled: 0
-  demonsKilled: 0
-  scoringEnabled: 1
-  showDebugLogs: 1
---- !u!4 &1519499300
-Transform:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1519499298}
-  serializedVersion: 2
-  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: -0.0010350784, y: 0.13310774, z: -1.11961}
-  m_LocalScale: {x: 1, y: 1, z: 1}
-  m_ConstrainProportionsScale: 0
-  m_Children: []
-  m_Father: {fileID: 0}
-  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1524745367
 GameObject:
   m_ObjectHideFlags: 0
@@ -12960,17 +12870,6 @@ MonoBehaviour:
     nextLevel: 1
     playerHealth: 100
     sessionTime: 0
-    totalScore: 0
-    enemyScore: 0
-    riftScore: 0
-    levelScore: 0
-    totalKilledEnemies: 0
-    totalClosedRifts: 0
-    completedLevels: 0
-    spidersKilled: 0
-    flyingBatsKilled: 0
-    ghostsKilled: 0
-    demonsKilled: 0
     saveDate: 
   showDebugLogs: 1
 --- !u!1 &1581201892
@@ -17189,7 +17088,6 @@ SceneRoots:
   - {fileID: 1300433467}
   - {fileID: 1117413814}
   - {fileID: 1365890517}
-  - {fileID: 1519499300}
   - {fileID: 1525454803}
   - {fileID: 1367338370}
   - {fileID: 325676164}

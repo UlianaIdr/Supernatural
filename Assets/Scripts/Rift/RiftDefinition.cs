@@ -38,8 +38,4 @@ public class RiftDefinition : ScriptableObject
     [Header("Level Settings")]
     [Min(1)]
     public int minLevel = 1;
-
-    [Header("Rewards")]
-    [Min(0)]
-    public int scoreReward = 30;
 }

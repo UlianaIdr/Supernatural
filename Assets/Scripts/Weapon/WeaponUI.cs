@@ -12,28 +12,20 @@ public class WeaponUI : MonoBehaviour
 
     private WeaponDefinition lastWeapon;
 
-    private void OnEnable()
-    {
-        RefreshWeaponUI();
-    }
+    private void OnEnable() => RefreshWeaponUI(true);
 
-    private void Update()
+    private void Update() => RefreshWeaponUI(false);
+
+    private void RefreshWeaponUI(bool force)
     {
         if (weaponController == null)
             return;
 
-        if (lastWeapon != weaponController.CurrentWeapon)
-        {
-            RefreshWeaponUI();
-        }
-    }
-
-    private void RefreshWeaponUI()
-    {
-        if (weaponController == null || weaponText == null)
+        var weapon = weaponController.CurrentWeapon;
+        if ((!force && lastWeapon == weapon) || weaponText == null)
             return;
 
-        lastWeapon = weaponController.CurrentWeapon;
+        lastWeapon = weapon;
 
         if (lastWeapon == null)
         {

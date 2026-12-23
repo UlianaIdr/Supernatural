@@ -30,4 +30,3 @@ MonoBehaviour:
   restoreFullHealth: 1
   healthRestore: 25
   preparationTime: 5
-  completionScore: 100

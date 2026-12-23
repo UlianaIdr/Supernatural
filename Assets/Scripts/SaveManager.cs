@@ -1,39 +1,25 @@
-using UnityEngine;
 using System;
 using System.IO;
+using UnityEngine;
 
 public class SaveManager : MonoBehaviour
 {
-    public static SaveManager Instance { get; private set; }
-
-    [Header("Save Settings")]
-    [SerializeField]
-    private string saveFileName = "otherworldly_save.json";
-
-    [SerializeField, Min(2)]
-    private int totalLevels = 10;
-
-    [Header("Save Status")]
-    [SerializeField]
-    private bool hasSavedGame;
-
-    [SerializeField]
-    private GameSaveData currentSave;
-
-    [Header("Debug Settings")]
-    [SerializeField]
-    private bool showDebugLogs = true;
-
     private const int CurrentSaveVersion = 1;
 
+    [Header("Save Settings")]
+    [SerializeField] private string saveFileName = "otherworldly_save.json";
+    [SerializeField, Min(2)] private int totalLevels = 10;
+
+    [Header("Save Status")]
+    [SerializeField] private bool hasSavedGame;
+    [SerializeField] private GameSaveData currentSave;
+
+    [Header("Debug Settings")]
+    [SerializeField] private bool showDebugLogs = true;
+
+    public static SaveManager Instance { get; private set; }
     public bool HasSavedGame => hasSavedGame;
-
-    public string SavePath =>
-        Path.Combine(
-            Application.persistentDataPath,
-            saveFileName
-        );
-
+    public string SavePath => Path.Combine(Application.persistentDataPath, saveFileName);
     public event Action<bool> OnSaveAvailabilityChanged;
 
     private void Awake()
@@ -45,8 +31,13 @@ public class SaveManager : MonoBehaviour
         }
 
         Instance = this;
-
         RefreshSaveStatus();
+    }
+
+    private void OnDestroy()
+    {
+        if (Instance == this)
+            Instance = null;
     }
 
     public bool SaveGame(GameSaveData data)
@@ -55,69 +46,32 @@ public class SaveManager : MonoBehaviour
             return false;
 
         data.saveVersion = CurrentSaveVersion;
-
-        data.saveDate =
-            DateTime.UtcNow.ToString("o");
+        data.saveDate = DateTime.UtcNow.ToString("o");
 
         if (!IsValidSave(data))
         {
-            Debug.LogError(
-                "SaveManager: Invalid save data."
-            );
-
+            Debug.LogError("SaveManager: Invalid save data.");
             return false;
         }
 
-        string temporaryPath = SavePath + ".tmp";
-
         try
         {
-            Directory.CreateDirectory(
-                Application.persistentDataPath
-            );
-
-            string json = JsonUtility.ToJson(
-                data,
-                true
-            );
-
-            File.WriteAllText(
-                temporaryPath,
-                json
-            );
-
-            File.Copy(
-                temporaryPath,
-                SavePath,
-                true
-            );
-
+            Directory.CreateDirectory(Application.persistentDataPath);
+            string temporaryPath = SavePath + ".tmp";
+            string json = JsonUtility.ToJson(data, true);
+            File.WriteAllText(temporaryPath, json);
+            File.Copy(temporaryPath, SavePath, true);
             File.Delete(temporaryPath);
 
-            currentSave =
-                JsonUtility.FromJson<GameSaveData>(json);
-
-            SetSaveAvailability(true);
-
+            SetCurrentSave(JsonUtility.FromJson<GameSaveData>(json));
             if (showDebugLogs)
-            {
-                Debug.Log(
-                    $"Game saved. Next level: " +
-                    $"{data.nextLevel}"
-                );
-            }
-
+                Debug.Log($"Game saved. Next level: {data.nextLevel}");
             return true;
         }
         catch (Exception exception)
         {
-            Debug.LogError(
-                $"SaveManager: Save failed. " +
-                $"{exception.Message}"
-            );
-
+            Debug.LogError($"SaveManager: Save failed. {exception.Message}");
             RefreshSaveStatus();
-
             return false;
         }
     }
@@ -125,216 +79,72 @@ public class SaveManager : MonoBehaviour
     public bool TryLoadGame(out GameSaveData data)
     {
         data = null;
-
         try
         {
-            if (!File.Exists(SavePath))
+            if (File.Exists(SavePath))
             {
-                currentSave = null;
+                string json = File.ReadAllText(SavePath);
+                var loaded = JsonUtility.FromJson<GameSaveData>(json);
+                if (IsValidSave(loaded))
+                {
+                    // Keep the Inspector snapshot independent of the caller's data.
+                    data = JsonUtility.FromJson<GameSaveData>(json);
+                    SetCurrentSave(loaded);
+                    if (showDebugLogs)
+                        Debug.Log($"Game loaded. Next level: {data.nextLevel}");
+                    return true;
+                }
 
-                SetSaveAvailability(false);
-
-                return false;
+                Debug.LogWarning("SaveManager: Save data is invalid.");
             }
-
-            string json =
-                File.ReadAllText(SavePath);
-
-            GameSaveData loadedData =
-                JsonUtility.FromJson<GameSaveData>(
-                    json
-                );
-
-            if (!IsValidSave(loadedData))
-            {
-                currentSave = null;
-
-                SetSaveAvailability(false);
-
-                Debug.LogWarning(
-                    "SaveManager: Save data is invalid."
-                );
-
-                return false;
-            }
-
-            currentSave = loadedData;
-
-            data =
-                JsonUtility.FromJson<GameSaveData>(json);
-
-            SetSaveAvailability(true);
-
-            if (showDebugLogs)
-            {
-                Debug.Log(
-                    $"Game loaded. Next level: " +
-                    $"{data.nextLevel}"
-                );
-            }
-
-            return true;
         }
         catch (Exception exception)
         {
-            currentSave = null;
-
-            SetSaveAvailability(false);
-
-            Debug.LogError(
-                $"SaveManager: Load failed. " +
-                $"{exception.Message}"
-            );
-
-            return false;
+            Debug.LogError($"SaveManager: Load failed. {exception.Message}");
         }
+
+        SetCurrentSave(null);
+        return false;
     }
 
-    public void RefreshSaveStatus()
-    {
-        TryLoadGame(out _);
-    }
+    public void RefreshSaveStatus() => TryLoadGame(out _);
 
     public bool DeleteSave()
     {
         try
         {
-            if (File.Exists(SavePath))
-            {
-                File.Delete(SavePath);
-            }
-
-            string temporaryPath =
-                SavePath + ".tmp";
-
-            if (File.Exists(temporaryPath))
-            {
-                File.Delete(temporaryPath);
-            }
-
-            currentSave = null;
-
-            SetSaveAvailability(false);
-
+            File.Delete(SavePath);
+            File.Delete(SavePath + ".tmp");
+            SetCurrentSave(null);
             if (showDebugLogs)
-            {
                 Debug.Log("Saved game deleted.");
-            }
-
             return true;
         }
         catch (Exception exception)
         {
-            Debug.LogError(
-                $"SaveManager: Delete failed. " +
-                $"{exception.Message}"
-            );
-
+            Debug.LogError($"SaveManager: Delete failed. {exception.Message}");
             RefreshSaveStatus();
-
             return false;
         }
     }
 
     private bool IsValidSave(GameSaveData data)
     {
-        if (data == null)
-            return false;
-
-        if (data.saveVersion != CurrentSaveVersion)
-            return false;
-
-        if (data.lastCompletedLevel < 1 ||
-            data.lastCompletedLevel >= totalLevels)
-        {
-            return false;
-        }
-
-        if (data.nextLevel !=
-            data.lastCompletedLevel + 1)
-        {
-            return false;
-        }
-
-        if (data.nextLevel > totalLevels)
-            return false;
-
-        if (data.completedLevels !=
-            data.lastCompletedLevel)
-        {
-            return false;
-        }
-
-        if (float.IsNaN(data.playerHealth) ||
-            float.IsInfinity(data.playerHealth) ||
-            data.playerHealth <= 0f)
-        {
-            return false;
-        }
-
-        if (float.IsNaN(data.sessionTime) ||
-            float.IsInfinity(data.sessionTime) ||
-            data.sessionTime < 0f)
-        {
-            return false;
-        }
-
-        if (data.totalScore < 0 ||
-            data.enemyScore < 0 ||
-            data.riftScore < 0 ||
-            data.levelScore < 0)
-        {
-            return false;
-        }
-
-        long calculatedScore =
-            (long)data.enemyScore +
-            data.riftScore +
-            data.levelScore;
-
-        if (data.totalScore != calculatedScore)
-            return false;
-
-        if (data.totalKilledEnemies < 0 ||
-            data.totalClosedRifts < 0 ||
-            data.spidersKilled < 0 ||
-            data.flyingBatsKilled < 0 ||
-            data.ghostsKilled < 0 ||
-            data.demonsKilled < 0)
-        {
-            return false;
-        }
-
-        long calculatedKills =
-            (long)data.spidersKilled +
-            data.flyingBatsKilled +
-            data.ghostsKilled +
-            data.demonsKilled;
-
-        if (data.totalKilledEnemies != calculatedKills)
-            return false;
-
-        return true;
+        return data != null && data.saveVersion == CurrentSaveVersion &&
+               data.lastCompletedLevel >= 1 && data.lastCompletedLevel < totalLevels &&
+               data.nextLevel == data.lastCompletedLevel + 1 &&
+               float.IsFinite(data.playerHealth) && data.playerHealth > 0f &&
+               float.IsFinite(data.sessionTime) && data.sessionTime >= 0f;
     }
 
-    private void SetSaveAvailability(bool value)
+    private void SetCurrentSave(GameSaveData data)
     {
-        bool changed =
-            hasSavedGame != value;
+        currentSave = data;
+        bool available = data != null;
+        if (hasSavedGame == available)
+            return;
 
-        hasSavedGame = value;
-
-        if (changed)
-        {
-            OnSaveAvailabilityChanged?.Invoke(
-                hasSavedGame
-            );
-        }
-    }
-
-    private void OnDestroy()
-    {
-        if (Instance == this)
-            Instance = null;
+        hasSavedGame = available;
+        OnSaveAvailabilityChanged?.Invoke(available);
     }
 }

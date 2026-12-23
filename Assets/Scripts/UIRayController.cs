@@ -57,31 +57,9 @@ public class UIRayController : MonoBehaviour
 
     private void HandleGameStateChanged(GameState state)
     {
-        bool shouldEnableRay = false;
-
-        switch (state)
-        {
-            case GameState.MainMenu:
-            case GameState.Settings:
-            case GameState.Tutorial:
-            case GameState.LevelCompleted:
-            case GameState.GameOver:
-            case GameState.Victory:
-            case GameState.GenerationFailed:
-
-                shouldEnableRay = true;
-
-                break;
-
-            case GameState.WaitingForSurfaces:
-            case GameState.Playing:
-
-                shouldEnableRay = false;
-
-                break;
-        }
-
-        SetRayActive(shouldEnableRay);
+        SetRayActive(state is GameState.MainMenu or GameState.Settings or GameState.Tutorial
+            or GameState.LevelCompleted or GameState.GameOver or GameState.Victory
+            or GameState.GenerationFailed);
     }
 
     private void SetRayActive(bool value)

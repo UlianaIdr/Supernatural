@@ -22,4 +22,3 @@ MonoBehaviour:
   maxActiveEnemies: 3
   closingTime: 3
   minLevel: 1
-  scoreReward: 30

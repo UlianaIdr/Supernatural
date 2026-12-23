@@ -46,25 +46,15 @@ public class EnemyAttack : MonoBehaviour
 
     private void Update()
     {
-        if (enemyHealth.IsDead ||
-            playerHealth == null ||
-            playerHealth.IsDead ||
-            enemyHealth.Definition == null)
+        isAttacking = !enemyHealth.IsDead && playerHealth != null && !playerHealth.IsDead &&
+            enemyHealth.Definition != null && enemyController.enabled &&
+            enemyController.CurrentState == EnemyState.Attacking;
+
+        if (!isAttacking)
         {
-            isAttacking = false;
             attackTimer = 0f;
             return;
         }
-
-        if (!enemyController.enabled ||
-            enemyController.CurrentState != EnemyState.Attacking)
-        {
-            isAttacking = false;
-            attackTimer = 0f;
-            return;
-        }
-
-        isAttacking = true;
 
         attackTimer += Time.deltaTime;
 

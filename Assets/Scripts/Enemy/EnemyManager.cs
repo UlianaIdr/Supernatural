@@ -48,15 +48,13 @@ public class EnemyManager : MonoBehaviour
 
     private void Update()
     {
-        RemoveInvalidEnemies();
+        if (activeEnemies.RemoveAll(enemy => enemy == null) > 0)
+            UpdateEnemyCount();
     }
 
     public void RegisterEnemy(EnemyHealth enemy)
     {
-        if (enemy == null || enemy.IsDead)
-            return;
-
-        if (activeEnemies.Contains(enemy))
+        if (enemy == null || enemy.IsDead || activeEnemies.Contains(enemy))
             return;
 
         activeEnemies.Add(enemy);
@@ -80,10 +78,7 @@ public class EnemyManager : MonoBehaviour
 
     private void HandleEnemyDeath(EnemyHealth enemy)
     {
-        if (enemy == null)
-            return;
-
-        if (!activeEnemies.Remove(enemy))
+        if (enemy == null || !activeEnemies.Remove(enemy))
             return;
 
         enemy.OnEnemyDied -= HandleEnemyDeath;
@@ -121,28 +116,6 @@ public class EnemyManager : MonoBehaviour
         {
             OnAllEnemiesDefeated?.Invoke();
         }
-    }
-
-    private void RemoveInvalidEnemies()
-    {
-        bool changed = false;
-
-        for (int i = activeEnemies.Count - 1;
-             i >= 0;
-             i--)
-        {
-            EnemyHealth enemy = activeEnemies[i];
-
-            if (enemy == null)
-            {
-                activeEnemies.RemoveAt(i);
-
-                changed = true;
-            }
-        }
-
-        if (changed)
-            UpdateEnemyCount();
     }
 
     public int GetEnemyCount(EnemyType enemyType)

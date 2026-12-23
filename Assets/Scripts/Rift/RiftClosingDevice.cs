@@ -57,11 +57,8 @@ public class RiftClosingDevice : MonoBehaviour
 
     private void UpdateInput()
     {
-        triggerPressed =
-            triggerAction != null &&
-            triggerAction.action != null &&
-            triggerAction.action.enabled &&
-            triggerAction.action.ReadValue<float>() >= triggerThreshold;
+        var action = triggerAction != null ? triggerAction.action : null;
+        triggerPressed = action != null && action.enabled && action.ReadValue<float>() >= triggerThreshold;
     }
 
     private void UpdateRay()
@@ -101,15 +98,9 @@ public class RiftClosingDevice : MonoBehaviour
 
     private void UpdateClosing()
     {
-        if (closingTarget != null)
-        {
-            if (!triggerPressed ||
-                currentTarget != closingTarget ||
-                closingTarget.CurrentState != RiftState.Closing)
-            {
-                CancelCurrentClosing();
-            }
-        }
+        if (closingTarget != null && (!triggerPressed || currentTarget != closingTarget ||
+            closingTarget.CurrentState != RiftState.Closing))
+            CancelCurrentClosing();
 
         if (triggerPressed &&
             currentTarget != null &&
@@ -120,9 +111,7 @@ public class RiftClosingDevice : MonoBehaviour
             closingTarget.StartClosing();
         }
 
-        closingProgress = closingTarget != null
-            ? closingTarget.ClosingProgress
-            : 0f;
+        closingProgress = ClosingProgress;
     }
 
     private void CancelCurrentClosing()
@@ -166,15 +155,7 @@ public class RiftClosingDevice : MonoBehaviour
         gameplayEnabled = value;
 
         if (!value)
-        {
-            if (closingTarget != null &&
-                closingTarget.CurrentState == RiftState.Closing)
-            {
-                closingTarget.CancelClosing();
-            }
-
-            closingTarget = null;
-        }
+            CancelCurrentClosing();
 
         if (lineRenderer != null)
         {

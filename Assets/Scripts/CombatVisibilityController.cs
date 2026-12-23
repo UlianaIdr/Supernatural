@@ -80,14 +80,7 @@ public class CombatVisibilityController : MonoBehaviour
 
         SetObjectActive(closingDeviceVisual, visible);
 
-        if (hideHealthOutsideCombat)
-        {
-            SetObjectActive(healthCanvas, visible);
-        }
-        else
-        {
-            SetObjectActive(healthCanvas, true);
-        }
+        SetObjectActive(healthCanvas, visible || !hideHealthOutsideCombat);
 
         if (showDebugLogs)
         {

@@ -14,30 +14,21 @@ public class EnemyRegistration : MonoBehaviour
             enemyHealth = GetComponent<EnemyHealth>();
     }
 
-    private void Start()
-    {
-        Register();
-    }
+    private void Start() => TryRegister();
 
     private void Update()
     {
         if (!isRegistered)
-            Register();
+            TryRegister();
     }
 
-    private void Register()
+    private void TryRegister()
     {
-        if (isRegistered)
+        var manager = EnemyManager.Instance;
+        if (manager == null || enemyHealth == null || enemyHealth.IsDead)
             return;
 
-        if (enemyHealth == null || enemyHealth.IsDead)
-            return;
-
-        if (EnemyManager.Instance == null)
-            return;
-
-        EnemyManager.Instance.RegisterEnemy(enemyHealth);
-
+        manager.RegisterEnemy(enemyHealth);
         isRegistered = true;
     }
 }

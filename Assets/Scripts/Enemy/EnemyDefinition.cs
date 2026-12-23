@@ -60,9 +60,6 @@ public class EnemyDefinition : ScriptableObject
     [Header("Weapon Effectiveness")]
     public List<WeaponEffectiveness> weaponEffectiveness = new();
 
-    [Header("Rewards")]
-    [Min(0)]
-    public int scoreReward = 10;
 
     [Header("Level Settings")]
     [Min(1)]

@@ -30,5 +30,4 @@ MonoBehaviour:
     damageMultiplier: 0.5
   - weaponType: 3
     damageMultiplier: 2
-  scoreReward: 40
   minLevel: 4

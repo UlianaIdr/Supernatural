@@ -59,18 +59,11 @@ public class EnemyController : MonoBehaviour
             return;
         }
 
-        if (Definition.movementType ==
-            EnemyMovementType.Ground)
+        if (Definition.movementType == EnemyMovementType.Ground && !TrySetFloorPosition())
         {
-            if (!TrySetFloorPosition())
-            {
-                Debug.LogWarning(
-                    "EnemyController: floor not found."
-                );
-
-                enabled = false;
-                return;
-            }
+            Debug.LogWarning("EnemyController: floor not found.");
+            enabled = false;
+            return;
         }
 
         currentState = EnemyState.Chasing;
@@ -116,10 +109,7 @@ public class EnemyController : MonoBehaviour
 
         float movementDistance = Mathf.Min(
             Definition.moveSpeed * Time.deltaTime,
-            Mathf.Max(
-                0f,
-                distanceToPlayer - Definition.attackDistance
-            )
+            distanceToPlayer - Definition.attackDistance
         );
 
         transform.position = Vector3.MoveTowards(
@@ -136,9 +126,6 @@ public class EnemyController : MonoBehaviour
 
         var floors =
             surfaceManager.GetSurfaces(SurfaceType.Floor);
-
-        if (floors.Count == 0)
-            return false;
 
         float closestDistance = float.MaxValue;
         bool floorFound = false;

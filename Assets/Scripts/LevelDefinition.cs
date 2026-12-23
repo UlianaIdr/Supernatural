@@ -39,8 +39,4 @@ public class LevelDefinition : ScriptableObject
     [Header("Transition Settings")]
     [Min(0f)]
     public float preparationTime = 5f;
-
-    [Header("Rewards")]
-    [Min(0)]
-    public int completionScore = 100;
 }
